@@ -151,9 +151,54 @@
 ---
 
 ### 📅 12/11/25 
-- Added a customized player character and replaced the dummy character i previously had
+- Added a customized player character and replaced the dummy character I previously had
 - added a game over canvas that darkens the screen and contains a try again button to respawn the user
 - Issue: screen would pop up instantly as the player health would reach 0, added a delay to wait for a few seconds, to let the ragdoll drop
+- Added Enemy patrolling logic, walk around the map looking for the player.
+- Added Boss fight to wave spawning and boss has minions.
+- Added a projectiles class and built a projectile prefab in the unity inspector with a spehere collider
+- Added a Reticle to the HUD and projectile spawning and aiming logic so that the player can shoot by clicking Q and it will spawn in the left hand, executed by animation trigger in the casting animation and will move in the direction of the position of the reticle (at initial command), with a splash effect once it collides with an object
+- Issue: hitting player's colliders, such as clothes or sword
+- Updated it to ignore owner layer so that it can be used by other entities as well without collision issues
+- Added ranged ability to enemies, assigned in inspector and logic for shooting only executes if enemy isRanged is true.
+- Added mana charge state done by holding X, mana charging speed depends on intelligence stat
+
+---
+
+### 📅 13/11/25 - 14/11/25
+- Added healing that works similar to charging but is only accessible via the crouch state
+- Created Portal linking where there is a portal in the main village linked to a scene and a player spawn point within the scene
+- Upon beating boss fight, A portal spawns in the map taking the player back to the village 
+- Balanced State transitions in FSM and made movement more fluid, especially with sprinting, jumping and sprintjumping.
+- Added player consistency accross scenes to save stats and other linked items instead of creating a new player in each scene
+- Persistence is managed by game manager
+- Added a scene overview cam that shows dungeon title screen and map overview whilst scene instances such as spawners initiate. 
+- Issue: Player object destroyed after dying, respawning does not work
+- Added Stat loading and saving, stats are saved before entering a portal so death within a dungeon causes player to be reloading with pre dungeon stats. 
+- Instead of destroying player upon death, player components are disabled 
+- Hitting an enemy now increases aggro range - they are more alert where the player is.
+- Added a castle map with new enemies
+
 
 
 ---
+
+### 📅 15/11/25 - 17/11/25
+- Started working on Special attacks such as applying poision onto player
+- Added long range enemy handling for mage type enemies that have no melee
+- Added Teleport logic for enemies to teleport as a special ability or fleeing mechanism 
+- Added enemy fleeing logic 
+- Added line of sight checking for enemies so they can aim instead of shooting blindly at walls or objects
+- Added repositioning logic to find optimal lines of sight and angles before shooting
+- Added distance maintaining to the enemy ai if mana attack is still on cool down
+- Added a projectile speed var for enemies so some enemies can shoot faster
+- Started working on more special abilities such as flash and dash step
+
+---
+
+### 📅 22/11/25 - 25/11/25
+- Added a stats UI
+- Levelling up now gives points instead of an overall stat boost, allows for more dynamic gameplay 
+
+
+
