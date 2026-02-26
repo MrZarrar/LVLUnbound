@@ -200,5 +200,13 @@
 - Added a stats UI
 - Levelling up now gives points instead of an overall stat boost, allows for more dynamic gameplay 
 
+### 📅 20/01/26 - 25/02/26
+- Researching Machine learning implementations in unity
+- Learning the ML Agents framework
+- Found out inital plan of using supervised learning is incompatible with ML agents
+- Aim to use 'Reinforcement Learning' 
+- Supervised learning is static while Reinforcement learning is dynamic 
+
+
 
 
