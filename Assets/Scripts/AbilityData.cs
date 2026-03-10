@@ -1,0 +1,48 @@
+using UnityEngine;
+
+
+public abstract class AbilityData : ScriptableObject
+{
+    [Header("Ability Info")]
+    public string abilityName = "New Ability";
+
+    [Tooltip("Time in seconds before this ability can be used again.")]
+    public float cooldown = 5f;
+
+    [Header("Resource Cost")]
+    [Tooltip("Mana cost deducted via HealthSystem.TryUseMana(). Set to 0 to skip mana check.")]
+    public float manaCost = 0f;
+
+    [Tooltip("Stamina cost deducted via HealthSystem.TryUseStamina(). Set to 0 to skip stamina check.")]
+    public float staminaCost = 0f;
+
+    [Header("VFX & Animation")]
+    [Tooltip("Primary VFX prefab (e.g. departure flash). Must have a ParticleSystem component.")]
+    public GameObject vfxPrefab;
+
+    [Tooltip("Animator trigger name to fire when this ability activates. Must match a trigger in the entity's Animator Controller.")]
+    public string animationTriggerName;
+
+
+    public abstract void Execute(GameObject caster, GameObject target);
+
+
+    protected void SpawnVFX(Vector3 position, Quaternion rotation)
+    {
+        SpawnVFX(vfxPrefab, position, rotation);
+    }
+    protected void SpawnVFX(GameObject prefab, Vector3 position, Quaternion rotation)
+    {
+        if (prefab == null) return;
+
+        GameObject instance = Object.Instantiate(prefab, position, rotation);
+
+        // Automatically attach AutoDestroyVFX if the prefab has a ParticleSystem
+        // but the cleanup component was forgotten — prevents memory leaks.
+        if (instance.GetComponent<ParticleSystem>() != null &&
+            instance.GetComponent<AutoDestroyVFX>() == null)
+        {
+            instance.AddComponent<AutoDestroyVFX>();
+        }
+    }
+}
