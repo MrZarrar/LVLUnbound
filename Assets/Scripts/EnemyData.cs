@@ -65,7 +65,7 @@ public class EnemyData : ScriptableObject
     public AbilityData abilityDrop;
     [Range(0f, 1f)]
     [Tooltip("0 = never drops, 1 = always drops.")]
-    public float dropChance = 0f;
+    public float dropChance = 0.35f;
 
     [Header("Poison (for Zombie)")]
     public float poisonDuration = 3f;

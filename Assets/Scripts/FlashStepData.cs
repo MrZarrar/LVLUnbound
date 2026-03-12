@@ -6,8 +6,9 @@ using UnityEngine.AI;
 public class FlashStepData : AbilityData
 {
     [Header("Flash Settings")]
-    [Tooltip("Radius of the circle around the target where the caster can land. " +
-             "Smaller values place the caster close to (and flanking) the target.")]
+    [Tooltip("Radius of the circle used for the teleport destination. " +
+             "When targeting an enemy: lands this far from the target. " +
+             "When self-cast (player, no target): teleports this far from the player in a random direction.")]
     public float teleportRadius = 3f;
 
     [Tooltip("NavMesh.SamplePosition search radius. Increase if the terrain is uneven.")]
@@ -20,55 +21,81 @@ public class FlashStepData : AbilityData
 
     public override void Execute(GameObject caster, GameObject target)
     {
-        if (target == null)
-        {
-            Debug.LogWarning($"[FlashStepData] {caster.name} attempted a Flash Step but target is null.");
-            return;
-        }
+        if (target != null)
+            ExecuteTargeted(caster, target);
+        else
+            ExecuteSelf(caster);
+    }
 
+
+    private void ExecuteTargeted(GameObject caster, GameObject target)
+    {
         NavMeshAgent agent = caster.GetComponent<NavMeshAgent>();
         if (agent == null)
         {
-            Debug.LogWarning($"[FlashStepData] {caster.name} has no NavMeshAgent. Flash Step aborted.");
+            Debug.LogWarning($"[FlashStepData] {caster.name} has no NavMeshAgent. Targeted Flash Step aborted.");
             return;
         }
 
-        // Capture departure position before warping.
         Vector3 departurePosition = caster.transform.position;
+        Vector3 landingPoint = RandomCirclePoint(target.transform.position, teleportRadius);
 
-        // Pick a random point on the circumference of a circle around the target.
-        // Using polar-to-Cartesian conversion for a uniform distribution.
-        float randomAngle = Random.Range(0f, Mathf.PI * 2f);
-        Vector3 offset = new Vector3(
-            Mathf.Cos(randomAngle) * teleportRadius,
-            0f,
-            Mathf.Sin(randomAngle) * teleportRadius
-        );
-        Vector3 landingPoint = target.transform.position + offset;
-
-        // Validate the landing spot is on the NavMesh before committing.
         NavMeshHit hit;
         if (NavMesh.SamplePosition(landingPoint, out hit, sampleRadius, NavMesh.AllAreas))
         {
-            // Spawn departure VFX before warping.
             SpawnVFX(departurePosition, caster.transform.rotation);
-
             agent.Warp(hit.position);
 
-            // Immediately face the target after blinking — critical for disorienting flanks.
-            Vector3 lookDirection = (target.transform.position - caster.transform.position).normalized;
-            if (lookDirection != Vector3.zero)
-            {
-                caster.transform.rotation = Quaternion.LookRotation(lookDirection);
-            }
+            Vector3 lookDir = (target.transform.position - caster.transform.position).normalized;
+            if (lookDir != Vector3.zero)
+                caster.transform.rotation = Quaternion.LookRotation(lookDir);
 
-            // Spawn landing VFX — use landingVfxPrefab if assigned, else fall back to vfxPrefab.
             GameObject arrivalPrefab = landingVfxPrefab != null ? landingVfxPrefab : vfxPrefab;
             SpawnVFX(arrivalPrefab, hit.position, Quaternion.identity);
+
+            Debug.Log($"[FlashStep] {caster.name} teleported around {target.name} from {departurePosition} to {hit.position} (radius: {teleportRadius})");
         }
         else
         {
-            Debug.LogWarning($"[FlashStepData] No valid NavMesh position found near flash destination for {caster.name}.");
+            Debug.LogWarning($"[FlashStepData] No valid NavMesh position near flash destination for {caster.name}.");
         }
+    }
+
+
+    private void ExecuteSelf(GameObject caster)
+    {
+        Vector3 landingPoint = RandomCirclePoint(caster.transform.position, teleportRadius);
+
+        NavMeshHit hit;
+        if (!NavMesh.SamplePosition(landingPoint, out hit, sampleRadius, NavMesh.AllAreas))
+        {
+            Debug.LogWarning($"[FlashStepData] No valid NavMesh position near self flash destination for {caster.name}.");
+            return;
+        }
+
+        Vector3 departurePosition = caster.transform.position;
+        SpawnVFX(departurePosition, caster.transform.rotation);
+
+        // Disable CharacterController briefly so assignment to transform.position takes effect.
+        CharacterController cc = caster.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+        caster.transform.position = hit.position;
+        if (cc != null) cc.enabled = true;
+
+        // Sync NavMeshAgent if present (shouldn't be on the player, but just in case).
+        NavMeshAgent agent = caster.GetComponent<NavMeshAgent>();
+        if (agent != null) agent.Warp(hit.position);
+
+        GameObject arrivalPrefab = landingVfxPrefab != null ? landingVfxPrefab : vfxPrefab;
+        SpawnVFX(arrivalPrefab, hit.position, Quaternion.identity);
+
+        Debug.Log($"[FlashStep] {caster.name} self-cast teleported from {departurePosition} to {hit.position} (radius: {teleportRadius})");
+    }
+
+
+    private Vector3 RandomCirclePoint(Vector3 center, float radius)
+    {
+        float angle = Random.Range(0f, Mathf.PI * 2f);
+        return center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
     }
 }
