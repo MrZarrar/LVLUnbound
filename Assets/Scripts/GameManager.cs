@@ -20,6 +20,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI dungeonTitleText;
     [SerializeField] private float dungeonIntroDuration = 3f;
     [SerializeField] private GameObject statsPanel;
+    [SerializeField] private GameObject inventoryPanel;
 
     public TextMeshProUGUI enemiesLeftText;
     public TextMeshProUGUI waveCounterText;
@@ -31,6 +32,7 @@ public class GameManager : MonoBehaviour
     private PlayerStatData savedStats;
 
     private bool isStatsMenuOpen = false;
+    private bool isInventoryOpen = false;
     private PlayerInput playerInput;
 
 
@@ -76,9 +78,10 @@ public class GameManager : MonoBehaviour
         }
 
         if (playerInput != null && playerInput.actions["ToggleStats"].triggered)
-        {
             ToggleStatsMenu();
-        }
+
+        if (playerInput != null && playerInput.actions["ToggleInventory"].triggered)
+            ToggleInventoryMenu();
     }
 
 
@@ -89,16 +92,29 @@ public class GameManager : MonoBehaviour
         if (statsPanel != null)
         {
             statsPanel.SetActive(isStatsMenuOpen);
-            
-            // Update the text whenever we open the menu
+
             if (isStatsMenuOpen && PlayerPersistence.instance != null)
-            {
                 PlayerPersistence.instance.GetComponent<PlayerStats>().UpdateStatUI();
-            }
         }
 
-        Cursor.visible = isStatsMenuOpen;
-        Cursor.lockState = isStatsMenuOpen ? CursorLockMode.None : CursorLockMode.Locked;
+        UpdateCursorState();
+    }
+
+    public void ToggleInventoryMenu()
+    {
+        isInventoryOpen = !isInventoryOpen;
+
+        if (inventoryPanel != null)
+            inventoryPanel.SetActive(isInventoryOpen);
+
+        UpdateCursorState();
+    }
+
+    private void UpdateCursorState()
+    {
+        bool anyMenuOpen = isStatsMenuOpen || isInventoryOpen;
+        Cursor.visible = anyMenuOpen;
+        Cursor.lockState = anyMenuOpen ? CursorLockMode.None : CursorLockMode.Locked;
     }
 
     private void OnEnable()
