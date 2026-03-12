@@ -5,9 +5,17 @@ public abstract class AbilityData : ScriptableObject
 {
     [Header("Ability Info")]
     public string abilityName = "New Ability";
+    [TextArea] public string description;
+    public Sprite icon;
 
     [Tooltip("Time in seconds before this ability can be used again.")]
     public float cooldown = 5f;
+
+    [Header("Unlock Requirement")]
+    [Tooltip("Stat name required to unlock via leveling: Strength, Agility, Intelligence, Vitality. Leave empty for no requirement.")]
+    public string requiredStatName;
+    [Tooltip("Minimum stat value needed to unlock. 0 = no requirement.")]
+    public int requiredStatLevel;
 
     [Header("Resource Cost")]
     [Tooltip("Mana cost deducted via HealthSystem.TryUseMana(). Set to 0 to skip mana check.")]
