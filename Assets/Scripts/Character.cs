@@ -4,6 +4,14 @@ using System.Collections;
 using System.Collections.Generic;
 public class Character : MonoBehaviour
 {
+    // Cached ability components — resolved in Start().
+    [HideInInspector] public AbilityController abilityController;
+    [HideInInspector] public PlayerAbilityInventory abilityInventory;
+
+    private InputAction ability1Action;
+    private InputAction ability2Action;
+    private InputAction ability3Action;
+    private InputAction ability4Action;
     [Header("Controls")]
     public float playerSpeed = 5.0f;
     public float crouchSpeed = 2.0f;
@@ -85,6 +93,13 @@ public class Character : MonoBehaviour
 
         healthSystem = GetComponent<HealthSystem>();
         playerStats = GetComponent<PlayerStats>();
+        abilityController = GetComponent<AbilityController>();
+        abilityInventory = GetComponent<PlayerAbilityInventory>();
+
+        ability1Action = playerInput.actions["Ability1"];
+        ability2Action = playerInput.actions["Ability2"];
+        ability3Action = playerInput.actions["Ability3"];
+        ability4Action = playerInput.actions["Ability4"];
 
         movementSM = new StateMachine();
         standing = new StandingState(this, movementSM);
@@ -110,8 +125,18 @@ public class Character : MonoBehaviour
     private void Update()
     {
         movementSM.currentState.HandleInput();
-
         movementSM.currentState.LogicUpdate();
+        HandleAbilityInput();
+    }
+
+    private void HandleAbilityInput()
+    {
+        if (abilityController == null) return;
+
+        if (ability1Action.triggered) abilityController.UseAbility(0, null);
+        if (ability2Action.triggered) abilityController.UseAbility(1, null);
+        if (ability3Action.triggered) abilityController.UseAbility(2, null);
+        if (ability4Action.triggered) abilityController.UseAbility(3, null);
     }
 
     private void FixedUpdate()
