@@ -60,9 +60,16 @@ public class EnemyData : ScriptableObject
 
 
     
+    [Header("Ability Loot Drop")]
+    [Tooltip("Ability ScriptableObject to drop when this enemy dies. Leave empty for no drop.")]
+    public AbilityData abilityDrop;
+    [Range(0f, 1f)]
+    [Tooltip("0 = never drops, 1 = always drops.")]
+    public float dropChance = 0f;
+
     [Header("Poison (for Zombie)")]
     public float poisonDuration = 3f;
-    public float poisonSlowAmount = 0.5f; 
+    public float poisonSlowAmount = 0.5f;
 
     [Header("Teleport (for Vampire)")]
     public float teleportCooldown = 5f;

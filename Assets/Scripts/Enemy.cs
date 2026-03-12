@@ -44,6 +44,8 @@ public class Enemy : MonoBehaviour
     Animator animator;
 
     private bool isDying = false;
+    private float _speedMultiplier = 1f;
+    private Coroutine _slowCoroutine;
     private bool hasMeleeAttack;
 
     // Index 0 in AbilityController is reserved for this enemy's special ability.
@@ -124,7 +126,7 @@ public class Enemy : MonoBehaviour
         abilityController = GetComponent<AbilityController>();
 
         currentState = EnemyState.Patrolling;
-        agent.speed = enemyData.patrolSpeed;
+        agent.speed = enemyData.patrolSpeed * _speedMultiplier;
         SetNewPatrolPoint();
     }
 
@@ -143,7 +145,6 @@ public class Enemy : MonoBehaviour
 
         switch (currentState)
         {
-            // -----------------------------------------------------------
             case EnemyState.Patrolling:
                 if (distanceToPlayer <= aggroRange)
                 {
@@ -153,13 +154,12 @@ public class Enemy : MonoBehaviour
                 else
                 {
                     agent.isStopped = false;
-                    agent.speed = enemyData.patrolSpeed;
+                    agent.speed = enemyData.patrolSpeed * _speedMultiplier;
                     agent.stoppingDistance = 2f;
                     HandlePatrollingAI();
                 }
                 break;
 
-            // -----------------------------------------------------------
             case EnemyState.Chasing:
                 if (distanceToPlayer <= aggroRange)
                 {
@@ -187,7 +187,7 @@ public class Enemy : MonoBehaviour
                         cachedBestAttack = EvaluateBestAttack(distanceToPlayer);
                     }
 
-                    agent.speed = enemyData.agentSpeed;
+                    agent.speed = enemyData.agentSpeed * _speedMultiplier;
                     HandleChasingAI(distanceToPlayer);
                 }
                 else
@@ -204,7 +204,7 @@ public class Enemy : MonoBehaviour
                         searchTimer = 0f;
                         searchAttempts = 0;
                         agent.isStopped = false;
-                        agent.speed = enemyData.agentSpeed;
+                        agent.speed = enemyData.agentSpeed * _speedMultiplier;
                         agent.stoppingDistance = 2f;
                         agent.SetDestination(lastSeenPosition);
                     }
@@ -216,9 +216,8 @@ public class Enemy : MonoBehaviour
                 }
                 break;
 
-            // -----------------------------------------------------------
             case EnemyState.Searching:
-                agent.speed = enemyData.agentSpeed;
+                agent.speed = enemyData.agentSpeed * _speedMultiplier;
                 HandleSearchingAI(distanceToPlayer);
                 break;
         }
@@ -246,9 +245,6 @@ public class Enemy : MonoBehaviour
         }
     }
 
-    // =====================================================================
-    // CHASING — Main Combat Logic
-    // =====================================================================
 
     private void HandleChasingAI(float distanceToPlayer)
     {
@@ -604,6 +600,8 @@ public class Enemy : MonoBehaviour
         if (isDying) return;
         isDying = true;
 
+        Debug.Log($"[Enemy] {gameObject.name} died (XP drop: {XPDrop})");
+
         agent.enabled = false;
         if (GetComponent<Collider>() != null)
         {
@@ -623,6 +621,7 @@ public class Enemy : MonoBehaviour
     {
         if (isDying) return;
 
+        float previousHealth = health;
         health -= damageAmount;
         healthBar.SetHP((int)health);
         animator.SetTrigger("damage");
@@ -630,10 +629,27 @@ public class Enemy : MonoBehaviour
 
         aggroRange = enemyData.aggroRange * 2f;
 
+        Debug.Log($"[Enemy] {gameObject.name} took {damageAmount:F1} damage (Health: {previousHealth:F1} -> {health:F1})");
+
         if (health <= 0)
         {
             Die();
         }
+    }
+
+    public void ApplySlowdown(float duration, float slowAmount)
+    {
+        if (_slowCoroutine != null)
+            StopCoroutine(_slowCoroutine);
+        _slowCoroutine = StartCoroutine(SlowdownRoutine(duration, slowAmount));
+    }
+
+    private IEnumerator SlowdownRoutine(float duration, float slowAmount)
+    {
+        _speedMultiplier = 1f - Mathf.Clamp01(slowAmount);
+        yield return new WaitForSeconds(duration);
+        _speedMultiplier = 1f;
+        _slowCoroutine = null;
     }
 
     private void ShowHealthBar()
@@ -730,6 +746,17 @@ public class Enemy : MonoBehaviour
         if (player != null)
         {
             player.GetComponent<PlayerStats>().AddXP(XPDrop);
+
+            // Roll for ability loot drop.
+            if (enemyData.abilityDrop != null && UnityEngine.Random.value <= enemyData.dropChance)
+            {
+                PlayerAbilityInventory inv = player.GetComponent<PlayerAbilityInventory>();
+                if (inv != null && !inv.OwnsAbility(enemyData.abilityDrop))
+                {
+                    inv.AcquireAbility(enemyData.abilityDrop);
+                    Debug.Log($"[Loot] {gameObject.name} dropped: {enemyData.abilityDrop.abilityName}");
+                }
+            }
         }
 
         Destroy(this.gameObject);
