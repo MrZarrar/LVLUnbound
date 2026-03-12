@@ -53,11 +53,13 @@ public class AbilityController : MonoBehaviour
         {
             if (ability.manaCost > 0f && !_healthSystem.TryUseMana(ability.manaCost))
             {
+                Debug.Log($"[Ability] {gameObject.name} failed to use {ability.abilityName} - insufficient mana.");
                 return false;
             }
 
             if (ability.staminaCost > 0f && !_healthSystem.TryUseStamina(ability.staminaCost))
             {
+                Debug.Log($"[Ability] {gameObject.name} failed to use {ability.abilityName} - insufficient stamina.");
                 return false;
             }
         }
@@ -70,6 +72,15 @@ public class AbilityController : MonoBehaviour
         {
             _animator.SetTrigger(ability.animationTriggerName);
         }
+
+        // Log ability usage
+        string targetInfo = target != null ? $"on {target.name}" : "with no target";
+        string costInfo = "";
+        if (ability.manaCost > 0f || ability.staminaCost > 0f)
+        {
+            costInfo = $" (Mana: {ability.manaCost}, Stamina: {ability.staminaCost})";
+        }
+        Debug.Log($"[Ability] {gameObject.name} used {ability.abilityName} {targetInfo}{costInfo}");
 
         // Dispatch to the concrete AbilityData implementation (Strategy pattern).
         ability.Execute(gameObject, target);
@@ -91,6 +102,32 @@ public class AbilityController : MonoBehaviour
     }
 
     public int AbilityCount => abilities != null ? abilities.Length : 0;
+
+    /// <summary>Returns the AbilityData in the given slot, or null if empty/invalid.</summary>
+    public AbilityData GetAbility(int index)
+    {
+        if (!IsValidIndex(index)) return null;
+        return abilities[index];
+    }
+
+    /// <summary>Returns a copy of the abilities array (may contain nulls for empty slots).</summary>
+    public AbilityData[] GetAbilities() => abilities;
+
+    /// <summary>
+    /// Assigns an ability to a slot at runtime. Used by PlayerAbilityInventory when
+    /// the player equips/unequips abilities from the inventory screen.
+    /// Passing null clears the slot.
+    /// </summary>
+    public void SetAbility(int index, AbilityData ability)
+    {
+        if (abilities == null || index < 0 || index >= abilities.Length) return;
+        abilities[index] = ability;
+        // Reset timer so equipped ability starts ready.
+        if (ability != null)
+            _cooldownTimers[index] = ability.cooldown;
+        else
+            _cooldownTimers[index] = 0f;
+    }
 
     // -------------------------------------------------------------------------
     // PRIVATE HELPERS
