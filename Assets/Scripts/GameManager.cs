@@ -89,6 +89,13 @@ public class GameManager : MonoBehaviour
     {
         isStatsMenuOpen = !isStatsMenuOpen;
 
+        if (isStatsMenuOpen && isInventoryOpen)
+        {
+            isInventoryOpen = false;
+            if (inventoryPanel != null)
+                inventoryPanel.SetActive(false);
+        }
+
         if (statsPanel != null)
         {
             statsPanel.SetActive(isStatsMenuOpen);
@@ -103,6 +110,13 @@ public class GameManager : MonoBehaviour
     public void ToggleInventoryMenu()
     {
         isInventoryOpen = !isInventoryOpen;
+
+        if (isInventoryOpen && isStatsMenuOpen)
+        {
+            isStatsMenuOpen = false;
+            if (statsPanel != null)
+                statsPanel.SetActive(false);
+        }
 
         if (inventoryPanel != null)
             inventoryPanel.SetActive(isInventoryOpen);
