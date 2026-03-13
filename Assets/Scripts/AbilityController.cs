@@ -103,21 +103,14 @@ public class AbilityController : MonoBehaviour
 
     public int AbilityCount => abilities != null ? abilities.Length : 0;
 
-    /// <summary>Returns the AbilityData in the given slot, or null if empty/invalid.</summary>
     public AbilityData GetAbility(int index)
     {
         if (!IsValidIndex(index)) return null;
         return abilities[index];
     }
 
-    /// <summary>Returns a copy of the abilities array (may contain nulls for empty slots).</summary>
     public AbilityData[] GetAbilities() => abilities;
 
-    /// <summary>
-    /// Assigns an ability to a slot at runtime. Used by PlayerAbilityInventory when
-    /// the player equips/unequips abilities from the inventory screen.
-    /// Passing null clears the slot.
-    /// </summary>
     public void SetAbility(int index, AbilityData ability)
     {
         if (abilities == null || index < 0 || index >= abilities.Length) return;
@@ -128,10 +121,6 @@ public class AbilityController : MonoBehaviour
         else
             _cooldownTimers[index] = 0f;
     }
-
-    // -------------------------------------------------------------------------
-    // PRIVATE HELPERS
-    // -------------------------------------------------------------------------
 
     private bool IsValidIndex(int index)
     {

@@ -296,7 +296,7 @@ public class Enemy : MonoBehaviour
                     if (hasMeleeAttack)
                     {
                         agent.isStopped = false;
-                        agent.stoppingDistance = 0f;
+                        agent.stoppingDistance = enemyData.stoppingDistance;
                         agent.SetDestination(player.transform.position);
                     }
                 }
@@ -351,6 +351,7 @@ public class Enemy : MonoBehaviour
     {
         Debug.Log($"[{name}][Chasing] Executing MELEE attack (dmg={meleeWeaponDamage})");
         agent.isStopped = false;
+        agent.stoppingDistance = enemyData.stoppingDistance;
         agent.SetDestination(player.transform.position);
         animator.SetTrigger("attack");
         meleeTimePassed = 0f;
@@ -403,7 +404,7 @@ public class Enemy : MonoBehaviour
         {
             Debug.Log($"[{name}][Chasing] Fallback D — CHASE (melee/hybrid): closing in at {distanceToPlayer:F1}m");
             agent.isStopped = false;
-            agent.stoppingDistance = 0f;
+            agent.stoppingDistance = enemyData.stoppingDistance;
             agent.SetDestination(player.transform.position);
         }
         // E) CHASE: Pure ranged, too far — close distance to get within firing range.
@@ -749,14 +750,17 @@ public class Enemy : MonoBehaviour
         {
             player.GetComponent<PlayerStats>().AddXP(XPDrop);
 
-            // Roll for ability loot drop.
+            // Roll for ability loot drop — spawn a physical pickup card.
             if (enemyData.abilityDrop != null && UnityEngine.Random.value <= enemyData.dropChance)
             {
                 PlayerAbilityInventory inv = player.GetComponent<PlayerAbilityInventory>();
-                if (inv != null && !inv.OwnsAbility(enemyData.abilityDrop))
+                if (inv != null && !inv.OwnsAbility(enemyData.abilityDrop)
+                    && GameManager.instance?.abilityCardPickupPrefab != null)
                 {
-                    inv.AcquireAbility(enemyData.abilityDrop);
-                    Debug.Log($"[Loot] {gameObject.name} dropped: {enemyData.abilityDrop.abilityName}");
+                    Vector3 spawnPos = transform.position + Vector3.up * 0.5f;
+                    GameObject card = Instantiate(GameManager.instance.abilityCardPickupPrefab, spawnPos, Quaternion.identity);
+                    card.GetComponent<AbilityCardPickup>()?.Setup(enemyData.abilityDrop);
+                    Debug.Log($"[Loot] {gameObject.name} dropped card: {enemyData.abilityDrop.abilityName}");
                 }
             }
         }

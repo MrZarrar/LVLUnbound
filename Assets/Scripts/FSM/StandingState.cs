@@ -9,7 +9,6 @@ public class StandingState: State
     bool grounded;
     float playerSpeed;
     bool drawWeapon;
-    bool rangedAttack;
  
     Vector3 cVelocity;
  
@@ -27,7 +26,6 @@ public class StandingState: State
         jump = false;
         crouch = false;
         drawWeapon = false;
-        rangedAttack = false;
         input = Vector2.zero;
         
         currentVelocity = Vector3.zero;
@@ -60,15 +58,7 @@ public class StandingState: State
             drawWeapon = true;
         }
 
-        if (rangedAttackAction.triggered)
-        {
-            rangedAttack = true;
-        }
-
- 
         input = moveAction.ReadValue<Vector2>();
-
-     
     }
 
     public override void LogicUpdate()
@@ -102,12 +92,6 @@ public class StandingState: State
             stateMachine.ChangeState(character.combatting);
             character.animator.SetTrigger("drawWeapon");
         }
-        if (rangedAttack)
-        {
-            character.animator.SetTrigger("cast1");
-            stateMachine.ChangeState(character.casting);
-        }
-        
         if (chargeManaAction.triggered)
         {
             stateMachine.ChangeState(character.charging);

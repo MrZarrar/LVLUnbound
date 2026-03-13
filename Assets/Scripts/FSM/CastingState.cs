@@ -15,7 +15,6 @@ public class CastingState : State
     {
         base.Enter();
 
-        character.animator.applyRootMotion = true;
         timePassed = 0f;
     
     }
@@ -43,6 +42,5 @@ public class CastingState : State
     public override void Exit()
     {
         base.Exit();
-        character.animator.applyRootMotion = false;
     }
 }

@@ -12,6 +12,7 @@ public class Character : MonoBehaviour
     private InputAction ability2Action;
     private InputAction ability3Action;
     private InputAction ability4Action;
+    private InputAction rangedAttackAction;
     [Header("Controls")]
     public float playerSpeed = 5.0f;
     public float crouchSpeed = 2.0f;
@@ -100,6 +101,7 @@ public class Character : MonoBehaviour
         ability2Action = playerInput.actions["Ability2"];
         ability3Action = playerInput.actions["Ability3"];
         ability4Action = playerInput.actions["Ability4"];
+        rangedAttackAction = playerInput.actions["RangedAttack"];
 
         movementSM = new StateMachine();
         standing = new StandingState(this, movementSM);
@@ -137,6 +139,12 @@ public class Character : MonoBehaviour
         if (ability2Action.triggered) abilityController.UseAbility(1, null);
         if (ability3Action.triggered) abilityController.UseAbility(2, null);
         if (ability4Action.triggered) abilityController.UseAbility(3, null);
+
+        if (rangedAttackAction.triggered)
+        {
+            string castTrigger = (movementSM.currentState == combatting) ? "cast" : "cast1";
+            animator.SetTrigger(castTrigger);
+        }
     }
 
     private void FixedUpdate()

@@ -20,8 +20,9 @@ public class PlayerAbilityInventory : MonoBehaviour
     private List<AbilityData> ownedAbilities = new List<AbilityData>();
     private AbilityController abilityController;
 
-    /// <summary>Fired whenever owned abilities or equipped slots change. UI subscribes to this.</summary>
     public event Action OnInventoryChanged;
+
+    public static event Action OnNewAbilityAcquired;
 
     public IReadOnlyList<AbilityData> OwnedAbilities => ownedAbilities;
     public IReadOnlyList<AbilityData> AllAbilities => abilityRegistry;
@@ -52,6 +53,7 @@ public class PlayerAbilityInventory : MonoBehaviour
 
         ownedAbilities.Add(ability);
         OnInventoryChanged?.Invoke();
+        OnNewAbilityAcquired?.Invoke();
         Debug.Log($"[Inventory] Acquired: {ability.abilityName}");
         return true;
     }
@@ -71,7 +73,6 @@ public class PlayerAbilityInventory : MonoBehaviour
         OnInventoryChanged?.Invoke();
     }
 
-    /// <summary>Clears the ability in the given hotbar slot.</summary>
     public void UnequipSlot(int slot)
     {
         EquipAbility(slot, null);

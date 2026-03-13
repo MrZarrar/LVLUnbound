@@ -200,7 +200,6 @@ public class PlayerStats : MonoBehaviour
     public void IncreaseIntelligence() { IncreaseStat(intelligence); CheckAbilityUnlocks(); }
     public void IncreaseVitality() { IncreaseStat(vitality); CheckAbilityUnlocks(); }
 
-    /// <summary>Returns the current value of the named stat. Case-insensitive.</summary>
     public int GetStatValue(string statName)
     {
         switch (statName.ToLower())
