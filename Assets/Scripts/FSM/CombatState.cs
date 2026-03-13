@@ -98,9 +98,11 @@ public class CombatState : State
         currentVelocity = Vector3.SmoothDamp(currentVelocity, velocity, ref cVelocity, character.velocityDampTime);
         character.controller.Move(currentVelocity * Time.deltaTime * playerSpeed * speedModifier + gravityVelocity * Time.deltaTime);
 
-        if (velocity.sqrMagnitude > 0)
+        Vector3 camForward = character.cameraTransform.forward;
+        camForward.y = 0f;
+        if (camForward.sqrMagnitude > 0.01f)
         {
-            character.transform.rotation = Quaternion.Slerp(character.transform.rotation, Quaternion.LookRotation(velocity), character.rotationDampTime);
+            character.transform.rotation = Quaternion.Slerp(character.transform.rotation, Quaternion.LookRotation(camForward), character.rotationDampTime);
         }
 
     }
