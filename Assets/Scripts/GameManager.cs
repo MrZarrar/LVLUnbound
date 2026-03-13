@@ -21,6 +21,11 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float dungeonIntroDuration = 3f;
     [SerializeField] private GameObject statsPanel;
     [SerializeField] private GameObject inventoryPanel;
+    [SerializeField] private GameObject shadowArmyPanel;
+    [SerializeField] private TextMeshProUGUI inventoryKeybindText;
+
+    [Header("Loot")]
+    public GameObject abilityCardPickupPrefab;
 
     public TextMeshProUGUI enemiesLeftText;
     public TextMeshProUGUI waveCounterText;
@@ -33,6 +38,7 @@ public class GameManager : MonoBehaviour
 
     private bool isStatsMenuOpen = false;
     private bool isInventoryOpen = false;
+    private bool isShadowArmyOpen = false;
     private PlayerInput playerInput;
 
 
@@ -89,11 +95,12 @@ public class GameManager : MonoBehaviour
     {
         isStatsMenuOpen = !isStatsMenuOpen;
 
-        if (isStatsMenuOpen && isInventoryOpen)
+        if (isStatsMenuOpen)
         {
             isInventoryOpen = false;
-            if (inventoryPanel != null)
-                inventoryPanel.SetActive(false);
+            isShadowArmyOpen = false;
+            if (inventoryPanel != null)  inventoryPanel.SetActive(false);
+            if (shadowArmyPanel != null) shadowArmyPanel.SetActive(false);
         }
 
         if (statsPanel != null)
@@ -111,22 +118,44 @@ public class GameManager : MonoBehaviour
     {
         isInventoryOpen = !isInventoryOpen;
 
-        if (isInventoryOpen && isStatsMenuOpen)
+        if (isInventoryOpen)
         {
             isStatsMenuOpen = false;
-            if (statsPanel != null)
-                statsPanel.SetActive(false);
+            isShadowArmyOpen = false;
+            if (statsPanel != null)     statsPanel.SetActive(false);
+            if (shadowArmyPanel != null) shadowArmyPanel.SetActive(false);
         }
 
         if (inventoryPanel != null)
             inventoryPanel.SetActive(isInventoryOpen);
+
+        if (isInventoryOpen && inventoryKeybindText != null)
+            inventoryKeybindText.color = Color.white;
+
+        UpdateCursorState();
+    }
+
+    public void ToggleShadowArmyMenu()
+    {
+        isShadowArmyOpen = !isShadowArmyOpen;
+
+        if (isShadowArmyOpen)
+        {
+            isStatsMenuOpen = false;
+            isInventoryOpen = false;
+            if (statsPanel != null)     statsPanel.SetActive(false);
+            if (inventoryPanel != null) inventoryPanel.SetActive(false);
+        }
+
+        if (shadowArmyPanel != null)
+            shadowArmyPanel.SetActive(isShadowArmyOpen);
 
         UpdateCursorState();
     }
 
     private void UpdateCursorState()
     {
-        bool anyMenuOpen = isStatsMenuOpen || isInventoryOpen;
+        bool anyMenuOpen = isStatsMenuOpen || isInventoryOpen || isShadowArmyOpen;
         Cursor.visible = anyMenuOpen;
         Cursor.lockState = anyMenuOpen ? CursorLockMode.None : CursorLockMode.Locked;
     }
@@ -135,12 +164,20 @@ public class GameManager : MonoBehaviour
     {
         HealthSystem.OnPlayerDied += HandlePlayerDeath;
         SceneManager.sceneLoaded += OnSceneLoaded;
+        PlayerAbilityInventory.OnNewAbilityAcquired += OnNewAbilityAcquired;
     }
 
     private void OnDisable()
     {
         HealthSystem.OnPlayerDied -= HandlePlayerDeath;
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        PlayerAbilityInventory.OnNewAbilityAcquired -= OnNewAbilityAcquired;
+    }
+
+    private void OnNewAbilityAcquired()
+    {
+        if (inventoryKeybindText != null)
+            inventoryKeybindText.color = Color.green;
     }
 
     private void HandlePlayerDeath()
