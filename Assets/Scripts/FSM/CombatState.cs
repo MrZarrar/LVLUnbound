@@ -7,7 +7,6 @@ public class CombatState : State
     bool sheathWeapon;
     float playerSpeed;
     bool attack;
-    bool rangedAttack;
     Vector3 cVelocity;
 
     public CombatState(Character _character, StateMachine _stateMachine) : base(_character, _stateMachine)
@@ -26,7 +25,6 @@ public class CombatState : State
         currentVelocity = Vector3.zero;
         gravityVelocity.y = 0;
         attack = false;
-        rangedAttack = false;
 
         velocity = character.playerVelocity;
         playerSpeed = character.playerSpeed;
@@ -47,11 +45,6 @@ public class CombatState : State
 		{
             attack = true;
 		}
-
-        if (rangedAttackAction.triggered)
-        {
-            rangedAttack = true;
-        }
 
         if (chargeManaAction.triggered)
         {
@@ -84,12 +77,6 @@ public class CombatState : State
             stateMachine.ChangeState(character.attacking);
         }
 
-        if (rangedAttack) 
-        {
-            character.animator.SetTrigger("cast");
-            stateMachine.ChangeState(character.casting);
-        }
-        
         if (!character.healthSystem.IsStaminaFull())
         {
             character.healthSystem.RegenerateStamina(character.staminaRegenRate * Time.deltaTime);

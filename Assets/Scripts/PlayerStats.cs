@@ -169,6 +169,7 @@ public class PlayerStats : MonoBehaviour
 
         UpdateAllStats(refillVitals: true); // Refill health and mana on level up
         UpdateStatUI();
+        CheckAbilityUnlocks();
 
         if (xpBar != null)
         {
@@ -194,10 +195,28 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
-    public void IncreaseStrength() { IncreaseStat(strength); }
-    public void IncreaseAgility() { IncreaseStat(agility); }
-    public void IncreaseIntelligence() { IncreaseStat(intelligence); }
-    public void IncreaseVitality() { IncreaseStat(vitality); }
+    public void IncreaseStrength() { IncreaseStat(strength); CheckAbilityUnlocks(); }
+    public void IncreaseAgility() { IncreaseStat(agility); CheckAbilityUnlocks(); }
+    public void IncreaseIntelligence() { IncreaseStat(intelligence); CheckAbilityUnlocks(); }
+    public void IncreaseVitality() { IncreaseStat(vitality); CheckAbilityUnlocks(); }
+
+    public int GetStatValue(string statName)
+    {
+        switch (statName.ToLower())
+        {
+            case "strength":    return strength.GetValue();
+            case "agility":     return agility.GetValue();
+            case "intelligence":return intelligence.GetValue();
+            case "vitality":    return vitality.GetValue();
+            default: return 0;
+        }
+    }
+
+    private void CheckAbilityUnlocks()
+    {
+        PlayerAbilityInventory inv = GetComponent<PlayerAbilityInventory>();
+        if (inv != null) inv.CheckStatUnlocks(this);
+    }
 
     private void IncreaseStat(Stat statToIncrease)
     {
