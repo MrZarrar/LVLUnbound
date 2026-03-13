@@ -75,4 +75,17 @@ public class EnemyData : ScriptableObject
     public float teleportCooldown = 5f;
     public GameObject teleportOutVFX;
     public GameObject teleportInVFX;
+
+    [Header("Shadow")]
+    [Tooltip("Portrait icon shown on shadow army cards. Assign a sprite in the Inspector.")]
+    public Sprite icon;
+
+    [Header("Shadow Extraction")]
+    [Tooltip("Whether this enemy's soul can be extracted at all.")]
+    public bool canBeShadowExtracted = true;
+    [Range(0f, 1f)]
+    [Tooltip("Per-attempt chance of successful extraction. Lower = harder to extract (use ~0.1 for bosses, ~0.8 for weak enemies).")]
+    public float shadowExtractionChance = 0.7f;
+    [Tooltip("Mana drained per second while this shadow is actively summoned.")]
+    public float shadowManaPerSecond = 2f;
 }

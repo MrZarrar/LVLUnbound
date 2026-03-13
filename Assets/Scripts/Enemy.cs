@@ -741,7 +741,9 @@ public class Enemy : MonoBehaviour
         OnEnemyDied?.Invoke();
 
         GameObject ragdollInstance = Instantiate(ragdoll, transform.position, transform.rotation);
-        Destroy(ragdollInstance, 10f);
+        // ShadowRagdoll manages its own lifetime (10 s auto-destroy, cancelled on first extraction attempt).
+        ShadowRagdoll shadowRagdoll = ragdollInstance.AddComponent<ShadowRagdoll>();
+        shadowRagdoll.Setup(enemyData, player);
 
         if (player != null)
         {
