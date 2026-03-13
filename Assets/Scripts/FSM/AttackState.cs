@@ -8,6 +8,8 @@ public class AttackState : State
     float clipDuration;
     bool attack;
 
+    private const float ComboEarlyExitFraction = 0.5f;
+
     float gravityValue;
     Vector3 currentVelocity;
     bool grounded;
@@ -71,12 +73,13 @@ public class AttackState : State
         if (clipInfo.Length > 0 && stateInfo.IsTag("Attack"))
         {
             clipLength = clipInfo[0].clip.length;
-            clipSpeed = stateInfo.speed;
+            clipSpeed = character.animator.GetFloat("AttackSpeed");
+            if (clipSpeed <= 0f) clipSpeed = 1f;
             clipDuration = clipLength / clipSpeed;
         }
 
 
-        if (timePassed >= clipDuration && attack)
+        if (timePassed >= clipDuration * ComboEarlyExitFraction && attack)
         {
             stateMachine.ChangeState(character.attacking);
         }
@@ -104,9 +107,11 @@ public class AttackState : State
         
         character.controller.Move(currentVelocity * Time.deltaTime * playerSpeed * speedModifier + gravityVelocity * Time.deltaTime);
 
-        if (velocity.sqrMagnitude > 0)
+        Vector3 camForward = character.cameraTransform.forward;
+        camForward.y = 0f;
+        if (camForward.sqrMagnitude > 0.01f)
         {
-            character.transform.rotation = Quaternion.Slerp(character.transform.rotation, Quaternion.LookRotation(velocity), character.rotationDampTime);
+            character.transform.rotation = Quaternion.Slerp(character.transform.rotation, Quaternion.LookRotation(camForward), character.rotationDampTime);
         }
     }
 
