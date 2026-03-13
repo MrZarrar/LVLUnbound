@@ -1,25 +1,6 @@
 using UnityEngine;
 using TMPro;
 
-
-/// <summary>
-/// Singleton tooltip panel that shows an ability's name and description.
-/// Follows the mouse cursor while visible.
-///
-/// HOW TO SET UP IN UNITY:
-///   1. Inside your inventory Canvas, create a new Panel (name it "AbilityTooltip").
-///      Give it a darker background (e.g. semi-transparent black Image).
-///   2. Add this component to the panel root.
-///   3. Add two TextMeshProUGUI children:
-///        - "TooltipName"  — bold, slightly larger font. Assign to nameText.
-///        - "TooltipDesc"  — normal weight, wrapping enabled. Assign to descriptionText.
-///   4. Set the panel's RectTransform pivot to (0, 1) — top-left — so it expands
-///      right/downward from the cursor.
-///   5. Add a ContentSizeFitter (Vertical Fit = Preferred Size) so it auto-sizes to text.
-///   6. Assign the panel's own RectTransform to tooltipRect.
-///   7. Disable the panel (SetActive false) by default.
-///   8. Make sure this panel is last in the Canvas hierarchy so it renders on top.
-/// </summary>
 public class AbilityTooltipUI : MonoBehaviour
 {
     public static AbilityTooltipUI Instance { get; private set; }

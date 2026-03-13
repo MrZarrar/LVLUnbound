@@ -3,24 +3,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-
-/// <summary>
-/// Inventory panel opened with Tab.  Shows:
-///   - Row of 4 active slot buttons at the top (keys 1–4).
-///   - Scrollable grid of all owned abilities below.
-///
-/// HOW TO SET UP IN UNITY:
-///   1. Create a Canvas (Screen Space – Overlay) and add a Panel child.
-///   2. Disable the Panel by default (Toggle() enables/disables it).
-///   3. Inside the panel:
-///        a. "SlotsRow" — 4 Button children, each with an Image + TextMeshProUGUI.
-///           Assign the 4 buttons to activeSlotButtons[0..3].
-///        b. "OwnedGrid" — a ScrollRect/GridLayoutGroup parent.
-///           Assign its content RectTransform to ownedAbilitiesContainer.
-///   4. Create a simple "AbilityCard" prefab: Panel with Icon Image + Name TMP.
-///      Assign it to abilityCardPrefab.
-///   5. Attach this component to the panel root and assign PlayerAbilityInventory + AbilityController.
-/// </summary>
 public class AbilityInventoryUI : MonoBehaviour
 {
     [Header("References")]
@@ -67,18 +49,10 @@ public class AbilityInventoryUI : MonoBehaviour
         AbilityTooltipUI.Instance?.Hide();
     }
 
-    // -------------------------------------------------------------------------
-    // PUBLIC
-    // -------------------------------------------------------------------------
-
     public void Toggle()
     {
         gameObject.SetActive(!gameObject.activeSelf);
     }
-
-    // -------------------------------------------------------------------------
-    // SLOT BUTTONS (top row)
-    // -------------------------------------------------------------------------
 
     void UpdateSlotButtons()
     {
@@ -120,10 +94,6 @@ public class AbilityInventoryUI : MonoBehaviour
             });
         }
     }
-
-    // -------------------------------------------------------------------------
-    // OWNED ABILITIES GRID
-    // -------------------------------------------------------------------------
 
     void Rebuild()
     {

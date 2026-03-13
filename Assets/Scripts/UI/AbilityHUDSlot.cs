@@ -2,21 +2,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-
-/// <summary>
-/// HUD widget for one of the four active ability slots (keys 1–4).
-///
-/// HOW TO SET UP IN UNITY:
-///   1. In your HUD Canvas create a row of 4 panels.
-///   2. Each panel needs:
-///        - A background Image
-///        - An "Icon" child Image   (assign to iconImage)
-///        - A "Cooldown" child Image with Image Type = Filled, Fill Method = Radial 360
-///          (assign to cooldownOverlay; fillAmount 0 = ready, 1 = full cooldown)
-///        - A "KeyLabel" child TextMeshProUGUI showing "1", "2", "3", "4"
-///        - An "EmptyIcon" child GameObject shown when no ability is equipped
-///   3. Add this component and assign slotIndex (0–3) + the AbilityController reference.
-/// </summary>
 public class AbilityHUDSlot : MonoBehaviour
 {
     [Tooltip("Which hotbar slot this widget represents (0 = key 1, 3 = key 4).")]
