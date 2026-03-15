@@ -32,6 +32,8 @@ public class Enemy : MonoBehaviour
     private bool hasRangedAttack;
     private float meleeTimePassed;
     private float rangedTimePassed;
+    private float _damageStaggerCooldown = 0f;
+    private const float StaggerInterval = 0.8f;
     private int playerLayer;
     private Collider[] allColliders;
     private float aggroRange;
@@ -140,6 +142,7 @@ public class Enemy : MonoBehaviour
         // Tick attack cooldowns every frame (cheap arithmetic).
         meleeTimePassed += Time.deltaTime;
         rangedTimePassed += Time.deltaTime;
+        if (_damageStaggerCooldown > 0f) _damageStaggerCooldown -= Time.deltaTime;
 
         float distanceToPlayer = Vector3.Distance(player.transform.position, transform.position);
 
@@ -625,7 +628,11 @@ public class Enemy : MonoBehaviour
         float previousHealth = health;
         health -= damageAmount;
         healthBar.SetHP((int)health);
-        animator.SetTrigger("damage");
+        if (_damageStaggerCooldown <= 0f)
+        {
+            animator.SetTrigger("damage");
+            _damageStaggerCooldown = StaggerInterval;
+        }
         ShowHealthBar();
 
         aggroRange = enemyData.aggroRange * 2f;

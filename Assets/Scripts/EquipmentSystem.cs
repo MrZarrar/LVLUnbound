@@ -1,57 +1,82 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class EquipmentSystem : MonoBehaviour
 {
     [SerializeField] GameObject weaponHolder;
-    [SerializeField] GameObject weapon;
     [SerializeField] GameObject weaponSheath;
 
     GameObject currentWeaponInHand;
     GameObject currentWeaponInSheath;
 
     private PlayerStats playerStats;
-    private Animator animator;
+    private PlayerWeaponInventory weaponInventory;
 
-    void Start()
+    void Awake()
     {
         playerStats = GetComponent<PlayerStats>();
-        if (playerStats == null)
-        {
-            Debug.LogError("EquipmentSystem cannot find PlayerStats on this object!");
-            return;
-        }
+        weaponInventory = GetComponent<PlayerWeaponInventory>();
+        weaponInventory.OnWeaponEquipped += OnWeaponEquippedHandler;
+    }
 
-        currentWeaponInSheath = Instantiate(weapon, weaponSheath.transform);
-        
-        playerStats.SetActiveWeapon(currentWeaponInSheath.GetComponentInChildren<DamageDealer>());
+    private void OnWeaponEquippedHandler(WeaponData data)
+    {
+        bool wasInHand = currentWeaponInHand != null;
+
+        if (currentWeaponInSheath != null) Destroy(currentWeaponInSheath);
+        if (currentWeaponInHand  != null) Destroy(currentWeaponInHand);
+
+        if (wasInHand)
+        {
+            currentWeaponInHand = Instantiate(data.weaponPrefab, weaponHolder.transform);
+            ApplyWeaponStats(currentWeaponInHand, data);
+            playerStats.SetActiveWeapon(currentWeaponInHand.GetComponentInChildren<DamageDealer>());
+        }
+        else
+        {
+            currentWeaponInSheath = Instantiate(data.weaponPrefab, weaponSheath.transform);
+            ApplyWeaponStats(currentWeaponInSheath, data);
+            playerStats.SetActiveWeapon(currentWeaponInSheath.GetComponentInChildren<DamageDealer>());
+        }
     }
 
     public void DrawWeapon()
     {
-        currentWeaponInHand = Instantiate(weapon, weaponHolder.transform);
+        WeaponData data = weaponInventory.equippedWeapon;
+        if (data == null) return;
+
+        currentWeaponInHand = Instantiate(data.weaponPrefab, weaponHolder.transform);
+        ApplyWeaponStats(currentWeaponInHand, data);
         Destroy(currentWeaponInSheath);
 
         playerStats.SetActiveWeapon(currentWeaponInHand.GetComponentInChildren<DamageDealer>());
-
     }
 
     public void SheathWeapon()
     {
-        currentWeaponInSheath = Instantiate(weapon, weaponSheath.transform);
+        WeaponData data = weaponInventory.equippedWeapon;
+        if (data == null) return;
+
+        currentWeaponInSheath = Instantiate(data.weaponPrefab, weaponSheath.transform);
+        ApplyWeaponStats(currentWeaponInSheath, data);
         Destroy(currentWeaponInHand);
 
         playerStats.SetActiveWeapon(currentWeaponInSheath.GetComponentInChildren<DamageDealer>());
-        
     }
 
     public void StartDealDamage()
     {
         currentWeaponInHand.GetComponentInChildren<DamageDealer>().StartDealDamage();
     }
+
     public void EndDealDamage()
     {
         currentWeaponInHand.GetComponentInChildren<DamageDealer>().EndDealDamage();
+    }
+
+    private void ApplyWeaponStats(GameObject instance, WeaponData data)
+    {
+        DamageDealer dd = instance.GetComponentInChildren<DamageDealer>();
+        if (dd != null)
+            dd.SetWeaponData(data);
     }
 }
