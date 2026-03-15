@@ -4,11 +4,15 @@ using System.Collections.Generic;
 [RequireComponent(typeof(Collider))]
 public class EnemyDamageDealer : MonoBehaviour
 {
+    [Header("VFX")]
+    [SerializeField] private GameObject slashVFX;
+    [SerializeField] private float vfxDuration = 0.5f;
+
     private float weaponDamage = 1f;
     private Collider hitboxCollider;
     private List<Collider> collidersAlreadyHit = new List<Collider>();
 
-    private EnemyData enemyData; 
+    private EnemyData enemyData;
 
     void Start()
     {
@@ -27,6 +31,14 @@ public class EnemyDamageDealer : MonoBehaviour
     {
         collidersAlreadyHit.Clear();
         hitboxCollider.enabled = true;
+
+        if (slashVFX != null)
+        {
+            GameObject vfx = Instantiate(slashVFX, transform.position, transform.rotation);
+            vfx.transform.SetParent(transform);
+            vfx.transform.localPosition = Vector3.zero;
+            Destroy(vfx, vfxDuration);
+        }
     }
 
     public void EndDealDamage()
