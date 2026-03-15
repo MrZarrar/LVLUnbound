@@ -20,12 +20,23 @@ public class EquipmentSystem : MonoBehaviour
 
     private void OnWeaponEquippedHandler(WeaponData data)
     {
-        if (currentWeaponInSheath != null) Destroy(currentWeaponInSheath);
-        if (currentWeaponInHand != null) Destroy(currentWeaponInHand);
+        bool wasInHand = currentWeaponInHand != null;
 
-        currentWeaponInSheath = Instantiate(data.weaponPrefab, weaponSheath.transform);
-        ApplyWeaponStats(currentWeaponInSheath, data);
-        playerStats.SetActiveWeapon(currentWeaponInSheath.GetComponentInChildren<DamageDealer>());
+        if (currentWeaponInSheath != null) Destroy(currentWeaponInSheath);
+        if (currentWeaponInHand  != null) Destroy(currentWeaponInHand);
+
+        if (wasInHand)
+        {
+            currentWeaponInHand = Instantiate(data.weaponPrefab, weaponHolder.transform);
+            ApplyWeaponStats(currentWeaponInHand, data);
+            playerStats.SetActiveWeapon(currentWeaponInHand.GetComponentInChildren<DamageDealer>());
+        }
+        else
+        {
+            currentWeaponInSheath = Instantiate(data.weaponPrefab, weaponSheath.transform);
+            ApplyWeaponStats(currentWeaponInSheath, data);
+            playerStats.SetActiveWeapon(currentWeaponInSheath.GetComponentInChildren<DamageDealer>());
+        }
     }
 
     public void DrawWeapon()
