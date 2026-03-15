@@ -4,13 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class DamageDealer : MonoBehaviour
 {
-    [Header("Weapon Stats")]
-    [SerializeField] private float baseWeaponDamage = 10f;
-    [SerializeField] private float baseSwingSpeed = 1.0f; // 1.0 = 100% speed
-    
-    [Header("VFX")]
-    [SerializeField] private GameObject slashVFX;
-    [SerializeField] private float vfxDuration = 0.5f;
+    private WeaponData weaponData;
 
     private Collider hitboxCollider;
     private List<Collider> collidersAlreadyHit = new List<Collider>();
@@ -30,12 +24,12 @@ public class DamageDealer : MonoBehaviour
         collidersAlreadyHit.Clear();
         hitboxCollider.enabled = true;
 
-        if (slashVFX != null)
+        if (weaponData != null && weaponData.slashVFX != null)
         {
-            GameObject vfx = Instantiate(slashVFX, transform.position, transform.rotation);
-            vfx.transform.SetParent(transform); 
-            vfx.transform.localPosition = Vector3.zero; 
-            Destroy(vfx, vfxDuration); 
+            GameObject vfx = Instantiate(weaponData.slashVFX, transform.position, transform.rotation);
+            vfx.transform.SetParent(transform);
+            vfx.transform.localPosition = Vector3.zero;
+            Destroy(vfx, weaponData.vfxDuration);
         }
     }
 
@@ -87,8 +81,14 @@ public class DamageDealer : MonoBehaviour
         }
     }
 
+    public void SetWeaponData(WeaponData data)
+    {
+        weaponData = data;
+    }
+
     public void UpdateDamage(float strengthBonus)
     {
+        float baseWeaponDamage = weaponData != null ? weaponData.baseWeaponDamage : 0f;
 
         if (strengthBonus < 0f)
         {
@@ -104,7 +104,7 @@ public class DamageDealer : MonoBehaviour
 
     public float GetBaseSwingSpeed()
     {
-        return baseSwingSpeed;
+        return weaponData != null ? weaponData.baseSwingSpeed : 1f;
     }
 
     public float GetTotalDamage()
