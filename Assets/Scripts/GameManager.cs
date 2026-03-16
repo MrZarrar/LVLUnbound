@@ -26,6 +26,7 @@ public class GameManager : MonoBehaviour
 
     [Header("Loot")]
     public GameObject abilityCardPickupPrefab;
+    public GameObject weaponPickupPrefab;
 
     public TextMeshProUGUI enemiesLeftText;
     public TextMeshProUGUI waveCounterText;
