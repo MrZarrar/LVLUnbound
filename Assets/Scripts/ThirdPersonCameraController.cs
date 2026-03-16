@@ -49,6 +49,8 @@ public class ThirdPersonCameraController : MonoBehaviour
 
     void HandleZoom()
     {
+        if (GameManager.instance != null && GameManager.instance.IsAnyMenuOpen) return;
+
         float scroll = Input.GetAxis("Mouse ScrollWheel");
 
         if (Mathf.Abs(scroll) > 0.01f)
