@@ -12,8 +12,6 @@ public class EnemyDamageDealer : MonoBehaviour
     private Collider hitboxCollider;
     private List<Collider> collidersAlreadyHit = new List<Collider>();
 
-    private EnemyData enemyData;
-
     void Start()
     {
         hitboxCollider = GetComponent<Collider>();
@@ -23,7 +21,6 @@ public class EnemyDamageDealer : MonoBehaviour
 
     public void Setup(EnemyData data)
     {
-        this.enemyData = data;
         this.weaponDamage = data.meleeWeaponDamage;
     }
 
@@ -59,14 +56,6 @@ public class EnemyDamageDealer : MonoBehaviour
                 health.TakeDamage(weaponDamage);
                 health.HitVFX(hitPoint);
                 Debug.Log($"Enemy dealt {weaponDamage} damage to {other.name}");
-
-                if (enemyData != null && enemyData.specialAbility == SpecialAbility.Poison)
-                {
-                    if (other.TryGetComponent(out Character character))
-                    {
-                        character.ApplySlowdown(enemyData.poisonDuration, enemyData.poisonSlowAmount);
-                    }
-                }
             }
         }
     }
