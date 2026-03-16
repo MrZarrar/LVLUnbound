@@ -40,6 +40,7 @@ public class GameManager : MonoBehaviour
     private bool isStatsMenuOpen = false;
     private bool isInventoryOpen = false;
     private bool isShadowArmyOpen = false;
+    public bool IsAnyMenuOpen => isStatsMenuOpen || isInventoryOpen || isShadowArmyOpen;
     private PlayerInput playerInput;
 
 
