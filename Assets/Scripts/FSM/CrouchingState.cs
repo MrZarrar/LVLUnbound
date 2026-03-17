@@ -23,6 +23,7 @@ public class CrouchingState : State
     public override void Enter()
     {
         base.Enter();
+        isExitingToHeal = false;
         character.animator.SetTrigger("crouch");
         gravityVelocity.y = 0;
         playerSpeed = character.crouchSpeed;
@@ -69,12 +70,14 @@ public class CrouchingState : State
         if (crouchAction.triggered && !belowCeiling)
         {
             stateMachine.ChangeState(character.standing);
+            return;
         }
 
         if (chargeManaAction.triggered)
         {
             isExitingToHeal = true;
             stateMachine.ChangeState(character.healing);
+            return;
         }
     }
 
