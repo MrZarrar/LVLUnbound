@@ -25,6 +25,12 @@ public class ShadowRagdoll : MonoBehaviour
     private Coroutine _lifetimeCoroutine;
     private GameObject _auraInstance;
 
+    private Vector3 _groundPosition;
+    private Rigidbody[] _rigidbodies;
+    private Coroutine _dropCoroutine;
+    private const float RiseHeight = 0.3f;
+    private const float DropDuration = 0.35f;
+
     public void Setup(EnemyData data, GameObject player)
     {
         _enemyData = data;
@@ -43,6 +49,9 @@ public class ShadowRagdoll : MonoBehaviour
             _abilityController = player.GetComponent<AbilityController>();
         }
 
+        _groundPosition = transform.position;
+        _rigidbodies = GetComponentsInChildren<Rigidbody>();
+
         _lifetimeCoroutine = StartCoroutine(LifetimeRoutine());
         SpawnPrompt();
     }
@@ -59,7 +68,7 @@ public class ShadowRagdoll : MonoBehaviour
 
         if (!canArise)
         {
-            if (_holdTimer > 0f) { _holdTimer = 0f; UpdatePromptProgress(0f); DestroyAura(); }
+            if (_holdTimer > 0f) { _holdTimer = 0f; UpdatePromptProgress(0f); DestroyAura(); StartDrop(); }
             return;
         }
 
@@ -88,7 +97,17 @@ public class ShadowRagdoll : MonoBehaviour
                 _auraInstance.transform.localRotation = Quaternion.identity;
             }
 
+            if (_holdTimer == 0f)
+                _playerAnimator?.SetTrigger("arise");
+
             _holdTimer += Time.deltaTime;
+
+            // Float ragdoll upward proportional to hold progress.
+            if (_dropCoroutine != null) { StopCoroutine(_dropCoroutine); _dropCoroutine = null; }
+            SetKinematic(true);
+            float riseT = Mathf.Clamp01(_holdTimer / HoldRequired);
+            transform.position = Vector3.Lerp(_groundPosition, _groundPosition + Vector3.up * RiseHeight, riseT);
+
             UpdatePromptProgress(_holdTimer / HoldRequired);
 
             if (_holdTimer >= HoldRequired)
@@ -104,6 +123,7 @@ public class ShadowRagdoll : MonoBehaviour
                 _holdTimer = 0f;
                 UpdatePromptProgress(0f);
                 DestroyAura();
+                StartDrop();
             }
         }
     }
@@ -111,7 +131,6 @@ public class ShadowRagdoll : MonoBehaviour
 
     private void AttemptExtraction()
     {
-        _playerAnimator?.SetTrigger("arise");
         DestroyAura();
         _attemptsRemaining--;
 
@@ -137,11 +156,11 @@ public class ShadowRagdoll : MonoBehaviour
 
         if (_attemptsRemaining <= 0)
         {
-            Destroy(gameObject);
+            StartDrop(destroyAfter: true);
             return;
         }
 
-        // Update prompt to show remaining attempts.
+        StartDrop();
         UpdatePromptText();
     }
 
@@ -187,6 +206,34 @@ public class ShadowRagdoll : MonoBehaviour
         foreach (AbilityData a in abilities)
             if (a is ShadowSummonData) return true;
         return false;
+    }
+
+    private void StartDrop(bool destroyAfter = false)
+    {
+        if (_dropCoroutine != null) StopCoroutine(_dropCoroutine);
+        _dropCoroutine = StartCoroutine(DropRoutine(destroyAfter));
+    }
+
+    private IEnumerator DropRoutine(bool destroyAfter)
+    {
+        Vector3 startPos = transform.position;
+        float elapsed = 0f;
+        while (elapsed < DropDuration)
+        {
+            elapsed += Time.deltaTime;
+            transform.position = Vector3.Lerp(startPos, _groundPosition, elapsed / DropDuration);
+            yield return null;
+        }
+        transform.position = _groundPosition;
+        SetKinematic(false);
+        _dropCoroutine = null;
+        if (destroyAfter) Destroy(gameObject);
+    }
+
+    private void SetKinematic(bool value)
+    {
+        foreach (Rigidbody rb in _rigidbodies)
+            if (rb != null) rb.isKinematic = value;
     }
 
     private void DestroyAura()
