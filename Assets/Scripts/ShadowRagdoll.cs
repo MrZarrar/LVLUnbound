@@ -16,6 +16,7 @@ public class ShadowRagdoll : MonoBehaviour
 
     private int _attemptsRemaining = 3;
     private bool _extractionStarted = false;
+    private bool _waitingForRelease = false;
     private float _holdTimer = 0f;
     private const float HoldRequired = 1f;   // seconds of hold per attempt
     private const float InteractRange = 3f;
@@ -78,6 +79,10 @@ public class ShadowRagdoll : MonoBehaviour
 
         if (holdingE)
         {
+            // Block if the player hasn't released E since the last failed attempt,
+            // or if all attempts are exhausted.
+            if (_waitingForRelease || _attemptsRemaining <= 0) return;
+
             // First press: cancel the auto-destroy timer.
             if (!_extractionStarted)
             {
@@ -118,6 +123,7 @@ public class ShadowRagdoll : MonoBehaviour
         }
         else
         {
+            _waitingForRelease = false;   // player released — allow a fresh attempt
             if (_holdTimer > 0f)
             {
                 _holdTimer = 0f;
@@ -160,6 +166,7 @@ public class ShadowRagdoll : MonoBehaviour
             return;
         }
 
+        _waitingForRelease = true;   // player must re-press E for the next attempt
         StartDrop();
         UpdatePromptText();
     }
