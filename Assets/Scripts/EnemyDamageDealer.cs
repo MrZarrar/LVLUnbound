@@ -9,6 +9,7 @@ public class EnemyDamageDealer : MonoBehaviour
     [SerializeField] private float vfxDuration = 0.5f;
 
     private float weaponDamage = 1f;
+    private string _targetTag = "Player";
     private Collider hitboxCollider;
     private List<Collider> collidersAlreadyHit = new List<Collider>();
 
@@ -22,6 +23,11 @@ public class EnemyDamageDealer : MonoBehaviour
     public void Setup(EnemyData data)
     {
         this.weaponDamage = data.meleeWeaponDamage;
+    }
+
+    public void SetTargetTag(string tag)
+    {
+        _targetTag = tag;
     }
 
     public void StartDealDamage()
@@ -45,14 +51,18 @@ public class EnemyDamageDealer : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player") && !collidersAlreadyHit.Contains(other))
+        if (other.CompareTag(_targetTag) && !collidersAlreadyHit.Contains(other))
         {
             collidersAlreadyHit.Add(other);
 
-            if (other.TryGetComponent(out HealthSystem health))
+            if (other.TryGetComponent(out Enemy enemy))
+            {
+                enemy.TakeDamage(weaponDamage);
+                Debug.Log($"Shadow dealt {weaponDamage} damage to {other.name}");
+            }
+            else if (other.TryGetComponent(out HealthSystem health))
             {
                 Vector3 hitPoint = other.ClosestPoint(transform.position);
-
                 health.TakeDamage(weaponDamage);
                 health.HitVFX(hitPoint);
                 Debug.Log($"Enemy dealt {weaponDamage} damage to {other.name}");

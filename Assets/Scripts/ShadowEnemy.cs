@@ -42,6 +42,13 @@ public class ShadowEnemy : MonoBehaviour
             _agent.speed = data.agentSpeed;
             _agent.stoppingDistance = data.stoppingDistance;
         }
+
+        EnemyDamageDealer[] dealers = GetComponentsInChildren<EnemyDamageDealer>();
+        foreach (EnemyDamageDealer dealer in dealers)
+        {
+            dealer.Setup(data);
+            dealer.SetTargetTag("Enemy");
+        }
     }
 
     void Update()

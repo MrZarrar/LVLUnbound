@@ -38,7 +38,8 @@ public class ShadowArmy : MonoBehaviour
         for (int i = activeShadows.Count - 1; i >= 0; i--)
         {
             if (activeShadows[i] == null) { activeShadows.RemoveAt(i); continue; }
-            _healthSystem.TryUseMana(activeShadows[i].ManaPerSecond * Time.deltaTime);
+            if (!_healthSystem.TryUseMana(activeShadows[i].ManaPerSecond * Time.deltaTime))
+                ReleaseShadow(activeShadows[i]);
         }
     }
 
