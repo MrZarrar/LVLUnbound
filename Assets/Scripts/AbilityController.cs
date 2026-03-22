@@ -4,7 +4,6 @@ public class AbilityController : MonoBehaviour
 {
     [SerializeField] private AbilityData[] abilities;
 
-    // Tracks elapsed time since each ability was last used.
     private float[] _cooldownTimers;
 
     private HealthSystem _healthSystem;
@@ -83,6 +82,7 @@ public class AbilityController : MonoBehaviour
         Debug.Log($"[Ability] {gameObject.name} used {ability.abilityName} {targetInfo}{costInfo}");
 
         // Dispatch to the concrete AbilityData implementation (Strategy pattern).
+        if (ability.castClip != null) AudioSource.PlayClipAtPoint(ability.castClip, transform.position);
         ability.Execute(gameObject, target);
 
         return true;
