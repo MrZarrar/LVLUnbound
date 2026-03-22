@@ -27,6 +27,14 @@ public class Character : MonoBehaviour
     public GameObject chargeVFX;
     public GameObject healVFX;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip[] footstepClips;
+    [SerializeField] private AudioClip jumpClip;
+    [SerializeField] private AudioClip landClip;
+    [SerializeField] private AudioClip chargingLoopClip;
+    [SerializeField] private AudioClip healingLoopClip;
+    [SerializeField] private AudioSource loopSource;
+
 
     // too high of velocity damp time can cause sliding 
     [Header("Animation Smoothing")]
@@ -90,6 +98,7 @@ public class Character : MonoBehaviour
         controller = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
         playerInput = GetComponent<PlayerInput>();
+        if (loopSource != null) loopSource.spatialBlend = 1f;
         cameraTransform = Camera.main.transform;
 
         healthSystem = GetComponent<HealthSystem>();
@@ -170,12 +179,61 @@ public class Character : MonoBehaviour
 
     private IEnumerator SlowdownRoutine(float duration, float slowAmount)
     {
-        speedModifier = 1.0f - slowAmount; 
+        speedModifier = 1.0f - slowAmount;
 
         yield return new WaitForSeconds(duration);
 
-        speedModifier = 1.0f; 
+        speedModifier = 1.0f;
         slowCoroutine = null;
+    }
+
+
+    public void PlaySwordDraw()   => AudioManager.Instance?.PlaySwordDraw(transform.position);
+    public void PlaySwordSheath() => AudioManager.Instance?.PlaySwordSheath(transform.position);
+
+    public void PlayFootstep()
+    {
+        if (footstepClips == null || footstepClips.Length == 0) return;
+        AudioClip clip = footstepClips[Random.Range(0, footstepClips.Length)];
+        AudioSource.PlayClipAtPoint(clip, transform.position, 0.7f);
+    }
+
+    public void PlayJumpSound()
+    {
+        if (jumpClip != null) AudioSource.PlayClipAtPoint(jumpClip, transform.position);
+    }
+
+    public void PlayLandSound()
+    {
+        if (landClip != null) AudioSource.PlayClipAtPoint(landClip, transform.position);
+    }
+
+    public void StartChargingSound()
+    {
+        if (loopSource == null || chargingLoopClip == null) return;
+        loopSource.clip = chargingLoopClip;
+        loopSource.loop = true;
+        loopSource.Play();
+    }
+
+    public void StopChargingSound()
+    {
+        if (loopSource != null && loopSource.clip == chargingLoopClip)
+            loopSource.Stop();
+    }
+
+    public void StartHealingSound()
+    {
+        if (loopSource == null || healingLoopClip == null) return;
+        loopSource.clip = healingLoopClip;
+        loopSource.loop = true;
+        loopSource.Play();
+    }
+
+    public void StopHealingSound()
+    {
+        if (loopSource != null && loopSource.clip == healingLoopClip)
+            loopSource.Stop();
     }
 }
  
