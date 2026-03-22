@@ -11,6 +11,7 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource sfxSource;
 
     [Header("Scene BGM")]
+    [SerializeField] private AudioClip mainMenuBGM;
     [SerializeField] private AudioClip villageBGM;
     [SerializeField] private AudioClip infernoBGM;
     [SerializeField] private AudioClip castleBGM;
@@ -90,7 +91,6 @@ public class AudioManager : MonoBehaviour
         musicSource.Play();
     }
 
-    /// <summary>Stop BGM.</summary>
     public void StopMusic()
     {
         if (musicSource != null)
@@ -117,6 +117,9 @@ public class AudioManager : MonoBehaviour
     {
         switch (sceneName)
         {
+            case "MainMenu":
+                PlayMusic(mainMenuBGM);
+                break;
             case "Village":
                 PlayMusic(villageBGM);
                 break;
@@ -131,4 +134,20 @@ public class AudioManager : MonoBehaviour
                 break;
         }
     }
+
+    public void SetMusicVolume(float volume)
+    {
+        musicVolume = Mathf.Clamp01(volume);
+        if (musicSource  != null) musicSource.volume  = musicVolume;
+        if (ambientSource != null) ambientSource.volume = musicVolume * 0.5f;
+    }
+
+    public void SetSFXVolume(float volume)
+    {
+        sfxVolume = Mathf.Clamp01(volume);
+        if (sfxSource != null) sfxSource.volume = sfxVolume;
+    }
+
+    public float GetMusicVolume() => musicVolume;
+    public float GetSFXVolume()   => sfxVolume;
 }

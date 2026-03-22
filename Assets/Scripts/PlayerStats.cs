@@ -23,8 +23,7 @@ public class PlayerStatData
     public int agility;
     public int intelligence;
     public int vitality;
-
-
+    public int unspentPoints;
 }
 
 public class PlayerStats : MonoBehaviour
@@ -91,39 +90,56 @@ public class PlayerStats : MonoBehaviour
     private int enemyLayer;
     private Collider[] allPlayerColliders;  
 
+    public PlayerStatData GetStatData()
+    {
+        return new PlayerStatData
+        {
+            level         = this.level,
+            currentXP     = this.currentXP,
+            xpToNextLevel = this.xpToNextLevel,
+            strength      = this.strength.baseValue,
+            agility       = this.agility.baseValue,
+            intelligence  = this.intelligence.baseValue,
+            vitality      = this.vitality.baseValue,
+            unspentPoints = this.unspentPoints
+        };
+    }
+
     public void SaveStats(GameManager gm)
     {
-        PlayerStatData data = new PlayerStatData();
-        data.level = this.level;
-        data.currentXP = this.currentXP;
-        data.xpToNextLevel = this.xpToNextLevel;
-        data.strength = this.strength.baseValue;
-        data.agility = this.agility.baseValue;
-        data.intelligence = this.intelligence.baseValue;
-        data.vitality = this.vitality.baseValue;
-        
-        gm.StoreSavedStats(data);
+        gm.StoreSavedStats(GetStatData());
         Debug.Log("PLAYER STATS SAVED.");
     }
 
     public void LoadStats(PlayerStatData data)
     {
-        this.level = data.level;
-        this.currentXP = data.currentXP;
+        this.level         = data.level;
+        this.currentXP     = data.currentXP;
         this.xpToNextLevel = data.xpToNextLevel;
-        this.strength.baseValue = data.strength;
-        this.agility.baseValue = data.agility;
+        this.strength.baseValue     = data.strength;
+        this.agility.baseValue      = data.agility;
         this.intelligence.baseValue = data.intelligence;
-        this.vitality.baseValue = data.vitality;
-        
-        UpdateAllStats(refillVitals: true); // Start with full vitals when loading
-        
+        this.vitality.baseValue     = data.vitality;
+        this.unspentPoints          = data.unspentPoints;
+
+        EnforceMinimumStats();
+        UpdateAllStats(refillVitals: true);
+
         if (xpBar != null)
-        {
             xpBar.SetLevel(this.level, this.currentXP, this.xpToNextLevel);
-        }
-        
+
         Debug.Log("PLAYER STATS LOADED.");
+    }
+
+    private void EnforceMinimumStats()
+    {
+        const int MIN_STAT = 10;
+        if (strength.baseValue    < MIN_STAT) strength.baseValue    = MIN_STAT;
+        if (agility.baseValue     < MIN_STAT) agility.baseValue     = MIN_STAT;
+        if (intelligence.baseValue < MIN_STAT) intelligence.baseValue = MIN_STAT;
+        if (vitality.baseValue    < MIN_STAT) vitality.baseValue    = MIN_STAT;
+        if (level < 1)           level         = 1;
+        if (xpToNextLevel < 100) xpToNextLevel = 100;
     }
 
     void Awake()
@@ -135,7 +151,7 @@ public class PlayerStats : MonoBehaviour
 
         allPlayerColliders = GetComponentsInChildren<Collider>();
 
-
+        EnforceMinimumStats();
         UpdateAllStats(refillVitals: true); // Start with full vitals
 
         if (xpBar != null)

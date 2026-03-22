@@ -216,4 +216,25 @@ public class HealthSystem : MonoBehaviour
     {
         GameObject hitInstance = Instantiate(hitVFX, hitPoint, Quaternion.identity);
     }
+
+    public VitalsSaveData GetVitalsSaveData()
+    {
+        return new VitalsSaveData
+        {
+            currentHealth  = currentHealth,
+            currentMana    = currentMana,
+            currentStamina = currentStamina
+        };
+    }
+
+    public void LoadVitals(VitalsSaveData data)
+    {
+        currentHealth  = Mathf.Clamp(data.currentHealth,  0, maxHealth);
+        currentMana    = Mathf.Clamp(data.currentMana,    0, maxMana);
+        currentStamina = Mathf.Clamp(data.currentStamina, 0, maxStamina);
+
+        if (playerHealthBar  != null) playerHealthBar.SetHP((int)currentHealth);
+        if (playerManaBar    != null) playerManaBar.SetMana((int)currentMana);
+        if (playerStaminaBar != null) playerStaminaBar.SetStamina(currentStamina);
+    }
 }

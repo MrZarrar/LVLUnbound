@@ -17,6 +17,9 @@ public class ShadowArmy : MonoBehaviour
     [Header("Shadow Extraction")]
     public GameObject arisePromptPrefab;
 
+    [Tooltip("All enemy types that can be shadow extracted. Used for save/load name lookup.")]
+    [SerializeField] private EnemyData[] enemyRegistry;
+
     [Header("Summon Settings")]
     public float summonRadius = 3f;
 
@@ -37,7 +40,6 @@ public class ShadowArmy : MonoBehaviour
 
     void Update()
     {
-        // Drain mana continuously for each active shadow.
         if (_healthSystem == null || activeShadows.Count == 0) return;
         for (int i = activeShadows.Count - 1; i >= 0; i--)
         {
@@ -76,11 +78,9 @@ public class ShadowArmy : MonoBehaviour
             GameObject instance = Instantiate(record.enemyData.enemyPrefab, spawnPos, Quaternion.identity);
             instance.tag = "Shadow";
 
-            // Disable the Enemy component if present — ShadowEnemy drives this instance.
             Enemy enemyComp = instance.GetComponent<Enemy>();
             if (enemyComp != null) enemyComp.enabled = false;
 
-            // Attach purple aura.
             if (shadowAuraPrefab != null)
             {
                 GameObject aura = Instantiate(shadowAuraPrefab, instance.transform);
@@ -109,7 +109,6 @@ public class ShadowArmy : MonoBehaviour
 
         SpawnReleasePuff(shadow.transform.position);
 
-        // Return to reserve so it can be summoned again.
         AddShadow(shadow.EnemyData);  // fires OnArmyChanged
 
         Destroy(shadow.gameObject);
@@ -146,5 +145,43 @@ public class ShadowArmy : MonoBehaviour
     {
         ShadowRecord r = reserveShadows.Find(x => x.enemyData == data);
         return r != null ? r.count : 0;
+    }
+
+    public ShadowArmySaveData SaveArmy()
+    {
+        ShadowArmySaveData data = new ShadowArmySaveData();
+        foreach (ShadowRecord r in reserveShadows)
+        {
+            if (r.enemyData != null)
+            {
+                data.reserveShadowNames.Add(r.enemyData.name);
+                data.reserveShadowCounts.Add(r.count);
+            }
+        }
+        return data;
+    }
+
+    public void LoadArmy(ShadowArmySaveData data)
+    {
+        if (data == null || enemyRegistry == null) return;
+
+        reserveShadows.Clear();
+
+        for (int i = 0; i < data.reserveShadowNames.Count && i < data.reserveShadowCounts.Count; i++)
+        {
+            EnemyData found = FindEnemyInRegistry(data.reserveShadowNames[i]);
+            if (found != null)
+                reserveShadows.Add(new ShadowRecord { enemyData = found, count = data.reserveShadowCounts[i] });
+        }
+
+        OnArmyChanged?.Invoke();
+    }
+
+    private EnemyData FindEnemyInRegistry(string enemyName)
+    {
+        if (enemyRegistry == null) return null;
+        foreach (EnemyData e in enemyRegistry)
+            if (e != null && e.name == enemyName) return e;
+        return null;
     }
 }
