@@ -20,6 +20,7 @@ public class SprintJumpState : State
         
         character.animator.applyRootMotion = false; 
         character.animator.SetTrigger("sprintJump");
+        character.PlayJumpSound();
         
         gravityValue = character.gravityValue;
 
