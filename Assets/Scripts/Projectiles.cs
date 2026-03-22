@@ -9,6 +9,10 @@ public class Projectiles : MonoBehaviour
     [SerializeField] private float lifetime = 5f;
     [SerializeField] private bool destroyOnHit = true;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip launchClip;
+    [SerializeField] private AudioClip hitClip;
+
     [Header("Effects")]
     [SerializeField] private GameObject hitVFX;
 
@@ -56,6 +60,7 @@ public class Projectiles : MonoBehaviour
     {
         rb.linearVelocity = transform.forward * speed;
         Destroy(gameObject, lifetime);
+        if (launchClip != null) AudioSource.PlayClipAtPoint(launchClip, transform.position);
     }
 
     void OnTriggerEnter(Collider other)
@@ -99,6 +104,7 @@ public class Projectiles : MonoBehaviour
         void DestroyProjectile()
         {
             rb.linearVelocity = Vector3.zero;
+            if (hitClip != null) AudioSource.PlayClipAtPoint(hitClip, transform.position);
 
             if (hitVFX != null)
             {

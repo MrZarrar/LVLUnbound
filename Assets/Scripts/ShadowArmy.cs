@@ -5,6 +5,10 @@ using UnityEngine.AI;
 
 public class ShadowArmy : MonoBehaviour
 {
+    [Header("Audio")]
+    [SerializeField] private AudioClip summonClip;
+    [SerializeField] private AudioClip releaseClip;
+
     [Header("VFX")]
     public GameObject summonVfxPrefab;
     public GameObject releasePuffPrefab;
@@ -60,6 +64,7 @@ public class ShadowArmy : MonoBehaviour
         if (record == null || record.enemyData == null || record.enemyData.enemyPrefab == null) return;
 
         _animator?.SetTrigger("summon");
+        if (summonClip != null) AudioSource.PlayClipAtPoint(summonClip, transform.position);
         int toSummon = Mathf.Min(count, record.count);
         for (int i = 0; i < toSummon; i++)
         {
@@ -100,6 +105,7 @@ public class ShadowArmy : MonoBehaviour
     {
         if (shadow == null || !activeShadows.Contains(shadow)) return;
         activeShadows.Remove(shadow);
+        if (releaseClip != null) AudioSource.PlayClipAtPoint(releaseClip, shadow.transform.position);
 
         SpawnReleasePuff(shadow.transform.position);
 
