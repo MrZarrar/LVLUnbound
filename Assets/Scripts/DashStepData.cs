@@ -20,6 +20,12 @@ public class DashStepData : AbilityData
     [Tooltip("NavMesh.SamplePosition search radius. Increase for uneven terrain.")]
     public float sampleRadius = 3f;
 
+    [Header("Audio")]
+    [Tooltip("Sound played at the start of the dash.")]
+    public AudioClip dashClip;
+    [Tooltip("Sound played on dash arrival.")]
+    public AudioClip arrivalClip;
+
     [Header("Trail VFX")]
     [Tooltip("Instantiated and parented to the caster for the duration of the dash. " +
              "Use a particle trail or TrailRenderer for the lightning streak effect. " +
@@ -118,6 +124,7 @@ public class DashStepData : AbilityData
     {
         // Disable the CharacterController so we can drive transform.position directly.
         cc.enabled = false;
+        if (dashClip != null) AudioSource.PlayClipAtPoint(dashClip, caster.transform.position);
 
         GameObject trail = SpawnParentedVFX(trailVfxPrefab, caster);
         GameObject aura  = SpawnParentedVFX(auraVfxPrefab,  caster);
@@ -146,6 +153,7 @@ public class DashStepData : AbilityData
 
         DetachVFX(trail);
         DetachVFX(aura);
+        if (arrivalClip != null) AudioSource.PlayClipAtPoint(arrivalClip, destination);
 
         GameObject arrivalPrefab = arrivalVfxPrefab != null ? arrivalVfxPrefab : vfxPrefab;
         SpawnVFX(arrivalPrefab, destination, Quaternion.identity);
@@ -163,6 +171,7 @@ public class DashStepData : AbilityData
         GameObject aura  = SpawnParentedVFX(auraVfxPrefab,  caster);
 
         Vector3 startPos = caster.transform.position;
+        if (dashClip != null) AudioSource.PlayClipAtPoint(dashClip, startPos);
         float distance = Vector3.Distance(startPos, destination);
         Debug.Log($"[DashStep] {caster.name} (enemy) dashing from {startPos} to {destination} (distance: {distance:F1})");
 
@@ -181,6 +190,7 @@ public class DashStepData : AbilityData
 
         DetachVFX(trail);
         DetachVFX(aura);
+        if (arrivalClip != null) AudioSource.PlayClipAtPoint(arrivalClip, destination);
 
         GameObject arrivalPrefab = arrivalVfxPrefab != null ? arrivalVfxPrefab : vfxPrefab;
         SpawnVFX(arrivalPrefab, destination, Quaternion.identity);

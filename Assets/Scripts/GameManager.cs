@@ -24,6 +24,11 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject shadowArmyPanel;
     [SerializeField] private TextMeshProUGUI inventoryKeybindText;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip menuOpenClip;
+    [SerializeField] private AudioClip menuCloseClip;
+    [SerializeField] private AudioClip buttonClickClip;
+
     [Header("Loot")]
     public GameObject abilityCardPickupPrefab;
     public GameObject weaponPickupPrefab;
@@ -40,6 +45,7 @@ public class GameManager : MonoBehaviour
     private bool isStatsMenuOpen = false;
     private bool isInventoryOpen = false;
     private bool isShadowArmyOpen = false;
+    public bool IsAnyMenuOpen => isStatsMenuOpen || isInventoryOpen || isShadowArmyOpen;
     private PlayerInput playerInput;
 
 
@@ -66,6 +72,8 @@ public class GameManager : MonoBehaviour
         {
             restartButton.onClick.AddListener(RestartGame);
         }
+
+        RegisterButtonSounds();
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -112,6 +120,7 @@ public class GameManager : MonoBehaviour
                 PlayerPersistence.instance.GetComponent<PlayerStats>().UpdateStatUI();
         }
 
+        AudioManager.Instance?.PlaySFX(isStatsMenuOpen ? menuOpenClip : menuCloseClip);
         UpdateCursorState();
     }
 
@@ -133,6 +142,7 @@ public class GameManager : MonoBehaviour
         if (isInventoryOpen && inventoryKeybindText != null)
             inventoryKeybindText.color = Color.white;
 
+        AudioManager.Instance?.PlaySFX(isInventoryOpen ? menuOpenClip : menuCloseClip);
         UpdateCursorState();
     }
 
@@ -151,6 +161,7 @@ public class GameManager : MonoBehaviour
         if (shadowArmyPanel != null)
             shadowArmyPanel.SetActive(isShadowArmyOpen);
 
+        AudioManager.Instance?.PlaySFX(isShadowArmyOpen ? menuOpenClip : menuCloseClip);
         UpdateCursorState();
     }
 
@@ -203,6 +214,7 @@ public class GameManager : MonoBehaviour
         }
 
 
+        AudioManager.Instance?.PlayGameOverStinger();
         gameOverPanel.SetActive(true);
 
         Time.timeScale = 0f;
@@ -319,6 +331,8 @@ public class GameManager : MonoBehaviour
         
         if(loadingPanel != null) loadingPanel.SetActive(false);
 
+        RegisterButtonSounds();
+
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         
@@ -356,6 +370,13 @@ public class GameManager : MonoBehaviour
         {
             Debug.LogError("Dungeon Intro finished, but no WaveSpawner was found!");
         }
+    }
+
+    private void RegisterButtonSounds()
+    {
+        if (buttonClickClip == null) return;
+        foreach (Button btn in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            btn.onClick.AddListener(() => AudioManager.Instance?.PlaySFX(buttonClickClip));
     }
 
     private Transform FindSpawnPoint()

@@ -12,6 +12,12 @@ public class Enemy : MonoBehaviour
     [SerializeField] GameObject ragdoll;
     [SerializeField] HealthBar healthBar;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip hurtClip;
+    [SerializeField] private AudioClip deathClip;
+    [SerializeField] private AudioClip aggroClip;
+    [SerializeField] private AudioClip[] footstepClips;
+
     [SerializeField] private EnemyDamageDealer leftHandDealer;
     [SerializeField] private EnemyDamageDealer rightHandDealer;
     [SerializeField] private Transform projectileSpawnPoint;
@@ -94,6 +100,12 @@ public class Enemy : MonoBehaviour
         playerLayer = LayerMask.NameToLayer("Player");
         allColliders = GetComponentsInChildren<Collider>();
 
+        // Ragdoll bones on living enemies must be kinematic so the physics engine
+        // does not push them when the player's CharacterController overlaps.
+        // Death uses a separate ragdoll prefab, so this has no effect on death physics.
+        foreach (Rigidbody rb in GetComponentsInChildren<Rigidbody>())
+            rb.isKinematic = true;
+
         if (enemyData.spawnVFX != null)
         {
             Instantiate(enemyData.spawnVFX, transform.position, transform.rotation);
@@ -152,6 +164,7 @@ public class Enemy : MonoBehaviour
                 if (distanceToPlayer <= aggroRange)
                 {
                     Debug.Log($"[{name}][Patrolling] → Chasing: player spotted at {distanceToPlayer:F1}m (aggroRange={aggroRange:F1}m)");
+                    if (aggroClip != null) AudioSource.PlayClipAtPoint(aggroClip, transform.position);
                     currentState = EnemyState.Chasing;
                 }
                 else
@@ -603,6 +616,7 @@ public class Enemy : MonoBehaviour
     {
         if (isDying) return;
         isDying = true;
+        if (deathClip != null) AudioSource.PlayClipAtPoint(deathClip, transform.position);
 
         Debug.Log($"[Enemy] {gameObject.name} died (XP drop: {XPDrop})");
 
@@ -632,6 +646,7 @@ public class Enemy : MonoBehaviour
         {
             animator.SetTrigger("damage");
             _damageStaggerCooldown = StaggerInterval;
+            if (hurtClip != null) AudioSource.PlayClipAtPoint(hurtClip, transform.position);
         }
         ShowHealthBar();
 
@@ -663,6 +678,12 @@ public class Enemy : MonoBehaviour
     private void ShowHealthBar()
     {
         healthBar.gameObject.SetActive(true);
+    }
+
+    public void PlayFootstep()
+    {
+        if (footstepClips == null || footstepClips.Length == 0) return;
+        AudioSource.PlayClipAtPoint(footstepClips[UnityEngine.Random.Range(0, footstepClips.Length)], transform.position, 0.6f);
     }
 
     public void StartLeftHandDamage()
@@ -749,6 +770,12 @@ public class Enemy : MonoBehaviour
         OnEnemyDied?.Invoke();
 
         GameObject ragdollInstance = Instantiate(ragdoll, transform.position, transform.rotation);
+
+        // Apply a backward knockback impulse so the ragdoll falls onto its back.
+        Vector3 knockbackDir = (-transform.forward + Vector3.up * 0.4f).normalized;
+        foreach (Rigidbody rb in ragdollInstance.GetComponentsInChildren<Rigidbody>())
+            rb.AddForce(knockbackDir * 15f, ForceMode.Impulse);
+
         // ShadowRagdoll manages its own lifetime (10 s auto-destroy, cancelled on first extraction attempt).
         ShadowRagdoll shadowRagdoll = ragdollInstance.AddComponent<ShadowRagdoll>();
         shadowRagdoll.Setup(enemyData, player);

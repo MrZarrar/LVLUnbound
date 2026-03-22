@@ -32,10 +32,7 @@ public class ShadowTooltipUI : MonoBehaviour
             string attackType = data.hasMeleeAttack && data.hasRangedAttack ? "Melee + Ranged"
                               : data.hasRangedAttack                        ? "Ranged"
                               : "Melee";
-            string special = data.specialAbility != SpecialAbility.None
-                           ? data.specialAbility.ToString()
-                           : "—";
-            detailText.text = $"Type: {attackType}\nSpecial: {special}\nMana/s: {data.shadowManaPerSecond:F1}";
+            detailText.text = $"Type: {attackType}\nMana/s: {data.shadowManaPerSecond:F1}";
         }
 
         gameObject.SetActive(true);

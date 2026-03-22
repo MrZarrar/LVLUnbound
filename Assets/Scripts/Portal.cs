@@ -36,6 +36,10 @@ public class Portal : MonoBehaviour
 
 
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip portalEnterClip;
+    [SerializeField] private AudioClip levelTooLowClip;
+
     [Header("VFX")]
     [SerializeField] private GameObject activationVFX;
 
@@ -152,6 +156,7 @@ public class Portal : MonoBehaviour
         if (stats.level < minimumLevel)
         {
             Debug.Log("PORTAL: Player level too low to enter this portal.");
+            if (levelTooLowClip != null) AudioSource.PlayClipAtPoint(levelTooLowClip, transform.position);
             if (levelTooLowPopup != null)
             {
                 levelTooLowPopup.SetActive(true);
@@ -179,6 +184,8 @@ public class Portal : MonoBehaviour
             Debug.LogError("This portal has no 'Scene To Load' set!");
             return;
         }
+
+        if (portalEnterClip != null) AudioSource.PlayClipAtPoint(portalEnterClip, transform.position);
 
         if (activationVFX != null)
         {

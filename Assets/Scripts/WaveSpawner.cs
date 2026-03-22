@@ -13,6 +13,12 @@ public class WaveSpawner : MonoBehaviour
     [SerializeField] private Transform exitPortalSpawnPoint;
     [SerializeField] private float portalSpawnHeightOffset = 2f;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip waveStartClip;
+    [SerializeField] private AudioClip bossSpawnClip;
+    [SerializeField] private AudioClip bossDefeatedClip;
+    [SerializeField] private AudioClip enemySpawnClip;
+
     [Header("Boss Config")]
     [SerializeField] private GameObject bossPrefab;
     [SerializeField] private Transform bossSpawnPoint;
@@ -113,6 +119,7 @@ public class WaveSpawner : MonoBehaviour
         Wave currentWave = waves[waveIndex];
         enemiesLeftInWave = currentWave.spawnCount;
 
+        AudioManager.Instance?.PlaySFX(waveStartClip);
         StartCoroutine(ShowWaveAnnouncement("Wave " + (currentWaveIndex + 1)));
 
         UpdateUI();
@@ -128,6 +135,7 @@ public class WaveSpawner : MonoBehaviour
             Transform spawnPoint = spawnPoints[Random.Range(0, spawnPoints.Length)];
 
             Instantiate(enemyData.enemyPrefab, spawnPoint.position, spawnPoint.rotation);
+            if (enemySpawnClip != null) AudioSource.PlayClipAtPoint(enemySpawnClip, spawnPoint.position);
 
             yield return new WaitForSeconds(wave.timeBetweenSpawns);
         }
@@ -137,6 +145,8 @@ public class WaveSpawner : MonoBehaviour
     {
         Debug.Log("Spawning BOSS!");
         bossHasSpawned = true;
+        AudioManager.Instance?.PlaySFX(bossSpawnClip);
+        AudioManager.Instance?.PlayBossMusic();
 
         enemiesLeftInWave = 1;
 
@@ -188,7 +198,8 @@ public class WaveSpawner : MonoBehaviour
             if (bossHasSpawned)
             {
                 Debug.Log("BOSS DEFEATED! YOU WIN!");
-                
+                AudioManager.Instance?.PlaySFX(bossDefeatedClip);
+
                 // Show win message
                 StartCoroutine(ShowWaveAnnouncement("!! BOSS DEFEATED !!"));
                 enemiesLeftText.text = "YOU WIN!";

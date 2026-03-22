@@ -1,8 +1,5 @@
 using UnityEngine;
 
-
-public enum SpecialAbility { None, Poison, TeleportOnHit, FlashStep, DashStep }
-
 [CreateAssetMenu(fileName = "EnemyData", menuName = "Enemy Data")]
 public class EnemyData : ScriptableObject
 {
@@ -42,21 +39,9 @@ public class EnemyData : ScriptableObject
     
     [Header("AI & Abilities")]
     public float fleeDistance = 10f;
-    
-    [Tooltip("The special ability this enemy uses.")]
-    public SpecialAbility specialAbility = SpecialAbility.None;
 
-    [Tooltip("General cooldown for the special ability (Dash, Flash, etc.)")]
-    public float specialAbilityCooldown = 8f;
-    
     [Tooltip("The 'sweet spot' distance to be in to use a special move (like a Dash)")]
     public float specialAbilityRange = 10f;
-    
-    [Tooltip("For Mages: Teleport only when health is below this")]
-    public float healthThreshold = 0.25f;
-
-    [Tooltip("For Vampires: How close to the player to flash step")]
-    public float flashStepRadius = 3f;
 
 
     
@@ -66,15 +51,6 @@ public class EnemyData : ScriptableObject
     [Range(0f, 1f)]
     [Tooltip("0 = never drops, 1 = always drops.")]
     public float dropChance = 0.35f;
-
-    [Header("Poison (for Zombie)")]
-    public float poisonDuration = 3f;
-    public float poisonSlowAmount = 0.5f;
-
-    [Header("Teleport (for Vampire)")]
-    public float teleportCooldown = 5f;
-    public GameObject teleportOutVFX;
-    public GameObject teleportInVFX;
 
     [Header("Shadow")]
     [Tooltip("Portrait icon shown on shadow army cards. Assign a sprite in the Inspector.")]

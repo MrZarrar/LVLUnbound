@@ -23,6 +23,10 @@ public class HealthSystem : MonoBehaviour
     [SerializeField] ManaBar playerManaBar;
     [SerializeField] StaminaBar playerStaminaBar;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip hurtClip;
+    [SerializeField] private AudioClip deathClip;
+
     [Header("Effects")]
     [SerializeField] GameObject hitVFX;
     [SerializeField] GameObject ragdoll;
@@ -173,6 +177,7 @@ public class HealthSystem : MonoBehaviour
         currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
         animator.SetTrigger("damage");
 
+        if (hurtClip != null) AudioSource.PlayClipAtPoint(hurtClip, transform.position);
         if (playerHealthBar != null) playerHealthBar.SetHP((int)currentHealth);
         if (currentHealth <= 0 && !isDying)
         {
@@ -184,6 +189,7 @@ public class HealthSystem : MonoBehaviour
 
     void Die()
     {
+        if (deathClip != null) AudioSource.PlayClipAtPoint(deathClip, transform.position);
         Instantiate(ragdoll, transform.position, transform.rotation);
 
         OnPlayerDied?.Invoke();

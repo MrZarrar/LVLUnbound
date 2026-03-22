@@ -14,6 +14,12 @@ public class FlashStepData : AbilityData
     [Tooltip("NavMesh.SamplePosition search radius. Increase if the terrain is uneven.")]
     public float sampleRadius = 3f;
 
+    [Header("Audio")]
+    [Tooltip("Sound played at the departure point.")]
+    public AudioClip teleportOutClip;
+    [Tooltip("Sound played on arrival.")]
+    public AudioClip teleportInClip;
+
     [Header("Landing VFX")]
     [Tooltip("Separate VFX to spawn at the arrival point (e.g. puff of smoke). " +
              "Must have a ParticleSystem component. Leave empty to reuse vfxPrefab.")]
@@ -43,6 +49,7 @@ public class FlashStepData : AbilityData
         NavMeshHit hit;
         if (NavMesh.SamplePosition(landingPoint, out hit, sampleRadius, NavMesh.AllAreas))
         {
+            if (teleportOutClip != null) AudioSource.PlayClipAtPoint(teleportOutClip, departurePosition);
             SpawnVFX(departurePosition, caster.transform.rotation);
             agent.Warp(hit.position);
 
@@ -50,6 +57,7 @@ public class FlashStepData : AbilityData
             if (lookDir != Vector3.zero)
                 caster.transform.rotation = Quaternion.LookRotation(lookDir);
 
+            if (teleportInClip != null) AudioSource.PlayClipAtPoint(teleportInClip, hit.position);
             GameObject arrivalPrefab = landingVfxPrefab != null ? landingVfxPrefab : vfxPrefab;
             SpawnVFX(arrivalPrefab, hit.position, Quaternion.identity);
 
@@ -74,6 +82,7 @@ public class FlashStepData : AbilityData
         }
 
         Vector3 departurePosition = caster.transform.position;
+        if (teleportOutClip != null) AudioSource.PlayClipAtPoint(teleportOutClip, departurePosition);
         SpawnVFX(departurePosition, caster.transform.rotation);
 
         // Disable CharacterController briefly so assignment to transform.position takes effect.
@@ -82,10 +91,10 @@ public class FlashStepData : AbilityData
         caster.transform.position = hit.position;
         if (cc != null) cc.enabled = true;
 
-        // Sync NavMeshAgent if present (shouldn't be on the player, but just in case).
         NavMeshAgent agent = caster.GetComponent<NavMeshAgent>();
         if (agent != null) agent.Warp(hit.position);
 
+        if (teleportInClip != null) AudioSource.PlayClipAtPoint(teleportInClip, hit.position);
         GameObject arrivalPrefab = landingVfxPrefab != null ? landingVfxPrefab : vfxPrefab;
         SpawnVFX(arrivalPrefab, hit.position, Quaternion.identity);
 

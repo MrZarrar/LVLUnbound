@@ -27,6 +27,8 @@ public class HealingState : State
     {
         base.Enter();
 
+        character.StartHealingSound();
+
         if (character.healVFX != null)
         {
             activeVFX = Object.Instantiate(character.healVFX, character.transform);
@@ -84,8 +86,8 @@ public class HealingState : State
         character.animator.SetTrigger("move");
         character.controller.height = character.normalColliderHeight;
         character.controller.center = character.normalColliderCenter;
+        character.StopHealingSound();
 
-        
         if (activeVFX != null)
         {
             Object.Destroy(activeVFX);

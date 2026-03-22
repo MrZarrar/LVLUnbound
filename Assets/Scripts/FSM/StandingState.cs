@@ -86,6 +86,7 @@ public class StandingState: State
         if (crouch)
         {
             stateMachine.ChangeState(character.crouching);
+            return;
         }
         if (drawWeapon)
         {

@@ -138,8 +138,9 @@ public class ShadowSummonUI : MonoBehaviour
     {
         GameObject card = Instantiate(shadowCardPrefab, container);
 
-        // Portrait.
-        Image portrait = card.transform.Find("Portrait")?.GetComponent<Image>();
+        // Portrait — try a dedicated child first, fall back to the root Image.
+        Image portrait = card.transform.Find("Portrait")?.GetComponent<Image>()
+                      ?? card.GetComponent<Image>();
         if (portrait != null)
         {
             portrait.sprite  = data.icon != null ? data.icon : fallbackIcon;

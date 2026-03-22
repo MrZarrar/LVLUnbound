@@ -8,6 +8,10 @@ public class Chest : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private GameObject interactPromptPrefab;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip openClip;
+    [SerializeField] private AudioClip lootSpawnClip;
+
     [Header("Loot")]
     [Tooltip("Empty child GO placed inside the chest opening — loot launches from here.")]
     [SerializeField] private Transform lootSpawnPoint;
@@ -61,6 +65,7 @@ public class Chest : MonoBehaviour
     private void Open()
     {
         isOpened = true;
+        if (openClip != null) AudioSource.PlayClipAtPoint(openClip, transform.position);
 
         if (animator != null)
             animator.SetTrigger("Open");
@@ -113,6 +118,7 @@ public class Chest : MonoBehaviour
                 WeaponPickup pickup = go.GetComponent<WeaponPickup>();
                 pickup?.Setup(weapon);
                 pickup?.Launch(landingPos);
+                if (lootSpawnClip != null) AudioSource.PlayClipAtPoint(lootSpawnClip, launchOrigin);
             }
             else
             {
@@ -124,6 +130,7 @@ public class Chest : MonoBehaviour
                 AbilityCardPickup pickup = go.GetComponent<AbilityCardPickup>();
                 pickup?.Setup(ability);
                 pickup?.Launch(landingPos);
+                if (lootSpawnClip != null) AudioSource.PlayClipAtPoint(lootSpawnClip, launchOrigin);
             }
         }
     }

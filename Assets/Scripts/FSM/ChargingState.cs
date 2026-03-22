@@ -24,6 +24,7 @@ public class ChargingState : State
         base.Enter();
 
         character.animator.SetBool("isCharging", true);
+        character.StartChargingSound();
 
         if (character.chargeVFX != null)
         {
@@ -76,7 +77,8 @@ public class ChargingState : State
 
         character.animator.SetBool("isCharging", false);
         character.animator.SetTrigger("move");
-        
+        character.StopChargingSound();
+
         if (activeVFX != null)
         {
             Object.Destroy(activeVFX);

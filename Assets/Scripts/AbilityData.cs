@@ -31,8 +31,16 @@ public abstract class AbilityData : ScriptableObject
     [Tooltip("Animator trigger name to fire when this ability activates. Must match a trigger in the entity's Animator Controller.")]
     public string animationTriggerName;
 
+    [Header("Audio")]
+    [Tooltip("Sound clip played when this ability is activated.")]
+    public AudioClip castClip;
 
     public abstract void Execute(GameObject caster, GameObject target);
+
+    protected void PlayCastSound(Vector3 position)
+    {
+        if (castClip != null) AudioSource.PlayClipAtPoint(castClip, position);
+    }
 
 
     protected void SpawnVFX(Vector3 position, Quaternion rotation)
@@ -45,8 +53,6 @@ public abstract class AbilityData : ScriptableObject
 
         GameObject instance = Object.Instantiate(prefab, position, rotation);
 
-        // Automatically attach AutoDestroyVFX if the prefab has a ParticleSystem
-        // but the cleanup component was forgotten — prevents memory leaks.
         if (instance.GetComponent<ParticleSystem>() != null &&
             instance.GetComponent<AutoDestroyVFX>() == null)
         {

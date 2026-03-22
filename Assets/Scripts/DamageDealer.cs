@@ -23,6 +23,7 @@ public class DamageDealer : MonoBehaviour
     {
         collidersAlreadyHit.Clear();
         hitboxCollider.enabled = true;
+        AudioManager.Instance?.PlaySwordSwing(transform.position);
 
         if (weaponData != null && weaponData.slashVFX != null)
         {
@@ -50,6 +51,7 @@ public class DamageDealer : MonoBehaviour
 
                 enemy.TakeDamage(totalDamage);
                 enemy.HitVFX(hitPoint);
+                AudioManager.Instance?.PlaySwordHit(hitPoint);
 
                 string damageLog = $"[Damage] {GetComponentInParent<Transform>().name} dealt {totalDamage} damage to {other.name}";
 
