@@ -4,6 +4,10 @@ using System.Collections.Generic;
 [RequireComponent(typeof(Collider))]
 public class EnemyDamageDealer : MonoBehaviour
 {
+    [Header("Audio")]
+    [SerializeField] private AudioClip swingClip;
+    [SerializeField] private AudioClip hitClip;
+
     [Header("VFX")]
     [SerializeField] private GameObject slashVFX;
     [SerializeField] private float vfxDuration = 0.5f;
@@ -34,6 +38,7 @@ public class EnemyDamageDealer : MonoBehaviour
     {
         collidersAlreadyHit.Clear();
         hitboxCollider.enabled = true;
+        if (swingClip != null) AudioSource.PlayClipAtPoint(swingClip, transform.position);
 
         if (slashVFX != null)
         {
@@ -65,6 +70,7 @@ public class EnemyDamageDealer : MonoBehaviour
                 Vector3 hitPoint = other.ClosestPoint(transform.position);
                 health.TakeDamage(weaponDamage);
                 health.HitVFX(hitPoint);
+                if (hitClip != null) AudioSource.PlayClipAtPoint(hitClip, hitPoint);
                 Debug.Log($"Enemy dealt {weaponDamage} damage to {other.name}");
             }
         }
