@@ -55,6 +55,9 @@ public class PlayerStats : MonoBehaviour
     [SerializeField] private LayerMask aimLayerMask;
 
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip levelUpClip;
+
     [Header("Core Components")]
     [SerializeField] private HealthSystem healthSystem;
     [SerializeField] GameObject levelUpVFX;
@@ -157,6 +160,7 @@ public class PlayerStats : MonoBehaviour
     private void LevelUp()
     {
         level++;
+        if (levelUpClip != null) AudioSource.PlayClipAtPoint(levelUpClip, transform.position);
         if (levelUpVFX != null)
         {
             GameObject UpVFX = Instantiate(levelUpVFX, transform.position, Quaternion.identity);
