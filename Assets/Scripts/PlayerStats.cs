@@ -139,7 +139,7 @@ public class PlayerStats : MonoBehaviour
         if (intelligence.baseValue < MIN_STAT) intelligence.baseValue = MIN_STAT;
         if (vitality.baseValue    < MIN_STAT) vitality.baseValue    = MIN_STAT;
         if (level < 1)           level         = 1;
-        if (xpToNextLevel < 100) xpToNextLevel = 100;
+        if (xpToNextLevel < 10) xpToNextLevel = 10;
     }
 
     void Awake()
