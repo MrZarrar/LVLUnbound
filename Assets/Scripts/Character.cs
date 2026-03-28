@@ -143,6 +143,7 @@ public class Character : MonoBehaviour
     private void HandleAbilityInput()
     {
         if (abilityController == null) return;
+        if (GameManager.instance != null && GameManager.instance.IsDialogueOpen) return;
 
         if (ability1Action.triggered) abilityController.UseAbility(0, null);
         if (ability2Action.triggered) abilityController.UseAbility(1, null);

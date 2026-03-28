@@ -25,6 +25,18 @@ public class GameManager : MonoBehaviour
     [Header("Pause")]
     [SerializeField] private GameObject pausePanel;
 
+    [Header("Dialogue")]
+    [SerializeField] private GameObject dialoguePanel;
+    [SerializeField] private TextMeshProUGUI dialogueBodyText;
+    [SerializeField] private TextMeshProUGUI dialogueChoicesText;
+
+    public static event System.Action<DialogueNode> OnNodeShown;
+    public static event System.Action OnDialogueClosed;
+
+    private DialogueNode[] _dialogueTree;
+    private int _currentNodeIndex;
+    public bool IsDialogueOpen => dialoguePanel != null && dialoguePanel.activeSelf;
+
     [Header("Audio")]
     [SerializeField] private AudioClip menuOpenClip;
     [SerializeField] private AudioClip menuCloseClip;
@@ -102,7 +114,24 @@ public class GameManager : MonoBehaviour
         if (playerInput == null && PlayerPersistence.instance != null)
             playerInput = PlayerPersistence.instance.GetComponent<PlayerInput>();
 
-        // Escape: close open menu first, then pause (dungeons only)
+        if (IsDialogueOpen)
+        {
+            DialogueNode node = _dialogueTree[_currentNodeIndex];
+            int maxChoice = (node.choices != null && node.choices.Length > 0) ? node.choices.Length : 1;
+            for (int i = 0; i < maxChoice && i < 9; i++)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+                {
+                    if (node.choices == null || node.choices.Length == 0) { CloseDialogue(); return; }
+                    int next = node.choices[i].nextNodeIndex;
+                    if (next < 0) CloseDialogue();
+                    else ShowNode(next);
+                    return;
+                }
+            }
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (IsAnyMenuOpen)
@@ -199,6 +228,9 @@ public class GameManager : MonoBehaviour
 
     public void TogglePause()
     {
+        HealthSystem health = PlayerPersistence.instance?.GetComponent<HealthSystem>();
+        if (health != null && health.IsDead) return;
+
         _isPaused = !_isPaused;
         Time.timeScale = _isPaused ? 0f : 1f;
         if (pausePanel != null) pausePanel.SetActive(_isPaused);
@@ -211,10 +243,45 @@ public class GameManager : MonoBehaviour
         if (_isPaused) TogglePause();
     }
 
+    public void ShowDialogue(DialogueNode[] tree)
+    {
+        if (tree == null || tree.Length == 0) return;
+        _dialogueTree = tree;
+        ShowNode(0);
+    }
+
+    private void ShowNode(int index)
+    {
+        if (index < 0 || index >= _dialogueTree.Length) { CloseDialogue(); return; }
+        _currentNodeIndex = index;
+        DialogueNode node = _dialogueTree[index];
+        dialoguePanel.SetActive(true);
+        dialogueBodyText.text = node.text;
+        OnNodeShown?.Invoke(node);
+
+        if (node.choices == null || node.choices.Length == 0)
+        {
+            dialogueChoicesText.text = "[Press 1 to close]";
+            return;
+        }
+
+        string choiceDisplay = "";
+        for (int i = 0; i < node.choices.Length; i++)
+            choiceDisplay += $"{i + 1}. {node.choices[i].text}\n";
+        dialogueChoicesText.text = choiceDisplay.TrimEnd();
+    }
+
+    public void CloseDialogue()
+    {
+        if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        OnDialogueClosed?.Invoke();
+        _dialogueTree = null;
+        UpdateCursorState();
+    }
+
     private bool IsVillageOrMenuScene()
     {
-        string s = SceneManager.GetActiveScene().name;
-        return s == "Village" || s == "MainMenu";
+        return SceneManager.GetActiveScene().name == "MainMenu";
     }
 
     public void ReturnToMainMenu()
@@ -454,7 +521,18 @@ public class GameManager : MonoBehaviour
 
         if (playerCamObject != null)  playerCamObject.SetActive(false);
         if (overviewCamera  != null)  overviewCamera.enabled = true;
-        if (dungeonTitleText != null) dungeonTitleText.gameObject.SetActive(true);
+        if (dungeonTitleText != null)
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            dungeonTitleText.text = sceneName switch
+            {
+                "Shadowcrypt Castle" => "Shadowcrypt Castle",
+                "Inferno"            => "Inferno",
+                "Training"           => "Training Grounds",
+                _                    => sceneName
+            };
+            dungeonTitleText.gameObject.SetActive(true);
+        }
 
         yield return new WaitForSeconds(dungeonIntroDuration);
 
@@ -498,6 +576,9 @@ public class GameManager : MonoBehaviour
             }
             Debug.LogWarning("SpawnPoint target '" + targetSpawnPointID + "' not found!");
         }
+
+        SpawnPoint fallback = FindAnyObjectByType<SpawnPoint>();
+        if (fallback != null) return fallback.transform;
 
         Debug.LogError("No valid spawn point found! Spawning at world origin.");
         return null;

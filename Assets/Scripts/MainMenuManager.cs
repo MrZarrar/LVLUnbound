@@ -8,8 +8,12 @@ public class MainMenuManager : MonoBehaviour
     [Header("Buttons")]
     [SerializeField] private Button newGameButton;
     [SerializeField] private Button continueButton;
+    [SerializeField] private Button howToPlayButton;
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button quitButton;
+
+    [Header("How To Play")]
+    [SerializeField] private GameObject howToPlayPanel;
 
     [Header("Loading")]
     [SerializeField] private GameObject loadingPanel;
@@ -24,6 +28,9 @@ public class MainMenuManager : MonoBehaviour
         // Continue is only available when a save exists
         if (continueButton != null)
             continueButton.interactable = SaveManager.HasSave();
+
+        if (howToPlayPanel != null)
+            howToPlayPanel.SetActive(false);
 
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
@@ -49,7 +56,8 @@ public class MainMenuManager : MonoBehaviour
 
     private IEnumerator LoadSceneAsync(string sceneName)
     {
-        if (loadingPanel != null) loadingPanel.SetActive(true);
+        if (loadingPanel    != null) loadingPanel.SetActive(true);
+        if (howToPlayPanel  != null) howToPlayPanel.SetActive(false);
 
         if (newGameButton  != null) newGameButton.interactable  = false;
         if (continueButton != null) continueButton.interactable = false;
@@ -63,7 +71,15 @@ public class MainMenuManager : MonoBehaviour
 
     public void OnQuit()
     {
+#if !UNITY_WEBGL
         Application.Quit();
+#endif
+    }
+
+    public void ToggleHowToPlay()
+    {
+        if (howToPlayPanel != null)
+            howToPlayPanel.SetActive(!howToPlayPanel.activeSelf);
     }
 
     public void ToggleSettings()

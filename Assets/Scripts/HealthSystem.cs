@@ -153,13 +153,12 @@ public class HealthSystem : MonoBehaviour
         }
     }
 
-    public bool IsHealthFull()
-    {
-        return currentHealth >= maxHealth;
-    }
+    public bool IsHealthFull() => currentHealth >= maxHealth;
+    public bool IsDead => isDying;
 
     public void FullHeal()
     {
+        isDying = false;
         currentHealth = maxHealth;
         currentMana = maxMana;
         currentStamina = maxStamina;
