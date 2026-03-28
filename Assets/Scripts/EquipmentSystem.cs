@@ -44,6 +44,7 @@ public class EquipmentSystem : MonoBehaviour
         WeaponData data = weaponInventory.equippedWeapon;
         if (data == null) return;
 
+        if (currentWeaponInHand != null) Destroy(currentWeaponInHand);
         currentWeaponInHand = Instantiate(data.weaponPrefab, weaponHolder.transform);
         ApplyWeaponStats(currentWeaponInHand, data);
         Destroy(currentWeaponInSheath);
@@ -56,6 +57,7 @@ public class EquipmentSystem : MonoBehaviour
         WeaponData data = weaponInventory.equippedWeapon;
         if (data == null) return;
 
+        if (currentWeaponInSheath != null) Destroy(currentWeaponInSheath);
         currentWeaponInSheath = Instantiate(data.weaponPrefab, weaponSheath.transform);
         ApplyWeaponStats(currentWeaponInSheath, data);
         Destroy(currentWeaponInHand);

@@ -24,7 +24,7 @@ public class CrouchingState : State
     {
         base.Enter();
         isExitingToHeal = false;
-        character.animator.SetTrigger("crouch");
+        character.animator.SetBool("isCrouching", true);
         gravityVelocity.y = 0;
         playerSpeed = character.crouchSpeed;
 
@@ -47,7 +47,7 @@ public class CrouchingState : State
 
         if (!isExitingToHeal)
         {
-            character.animator.SetTrigger("move");
+            character.animator.SetBool("isCrouching", false);
 
             // Restore normal collider using the saved values from Character.cs
             character.controller.height = character.normalColliderHeight;

@@ -9,20 +9,33 @@ using UnityEngine.InputSystem;
 public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
+
     [Header("UI References")]
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private Button restartButton;
-
     [SerializeField] private GameObject loadingPanel;
-
     [SerializeField] private float gameOverDelay = 5f;
-
     [SerializeField] private TextMeshProUGUI dungeonTitleText;
     [SerializeField] private float dungeonIntroDuration = 3f;
     [SerializeField] private GameObject statsPanel;
     [SerializeField] private GameObject inventoryPanel;
     [SerializeField] private GameObject shadowArmyPanel;
     [SerializeField] private TextMeshProUGUI inventoryKeybindText;
+
+    [Header("Pause")]
+    [SerializeField] private GameObject pausePanel;
+
+    [Header("Dialogue")]
+    [SerializeField] private GameObject dialoguePanel;
+    [SerializeField] private TextMeshProUGUI dialogueBodyText;
+    [SerializeField] private TextMeshProUGUI dialogueChoicesText;
+
+    public static event System.Action<DialogueNode> OnNodeShown;
+    public static event System.Action OnDialogueClosed;
+
+    private DialogueNode[] _dialogueTree;
+    private int _currentNodeIndex;
+    public bool IsDialogueOpen => dialoguePanel != null && dialoguePanel.activeSelf;
 
     [Header("Audio")]
     [SerializeField] private AudioClip menuOpenClip;
@@ -36,19 +49,23 @@ public class GameManager : MonoBehaviour
     public TextMeshProUGUI enemiesLeftText;
     public TextMeshProUGUI waveCounterText;
     public TextMeshProUGUI waveAnnouncementText;
+
     private Portal.SpawnTargetType spawnType;
     private string targetPortalID;
     private string targetSpawnPointID;
 
     private PlayerStatData savedStats;
 
-    private bool isStatsMenuOpen = false;
-    private bool isInventoryOpen = false;
+    public MasterSaveData pendingSaveLoad;
+
+    private bool isStatsMenuOpen  = false;
+    private bool isInventoryOpen  = false;
     private bool isShadowArmyOpen = false;
+    private bool _isPaused        = false;
+
     public bool IsAnyMenuOpen => isStatsMenuOpen || isInventoryOpen || isShadowArmyOpen;
+
     private PlayerInput playerInput;
-
-
 
     void Awake()
     {
@@ -65,31 +82,62 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
-        gameOverPanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (pausePanel    != null) pausePanel.SetActive(false);
         Time.timeScale = 1f;
 
         if (restartButton != null)
-        {
             restartButton.onClick.AddListener(RestartGame);
-        }
 
         RegisterButtonSounds();
 
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        string startScene = SceneManager.GetActiveScene().name;
+        if (startScene == "MainMenu")
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible   = true;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible   = false;
+        }
 
-        if (enemiesLeftText != null) enemiesLeftText.text = "";
-        if (waveCounterText != null) waveCounterText.text = "";
+        if (enemiesLeftText     != null) enemiesLeftText.text = "";
+        if (waveCounterText     != null) waveCounterText.text = "";
         if (waveAnnouncementText != null) waveAnnouncementText.gameObject.SetActive(false);
-        
-        if(dungeonTitleText != null) dungeonTitleText.gameObject.SetActive(false);
+        if (dungeonTitleText    != null) dungeonTitleText.gameObject.SetActive(false);
     }
 
     void Update()
     {
         if (playerInput == null && PlayerPersistence.instance != null)
-        {
             playerInput = PlayerPersistence.instance.GetComponent<PlayerInput>();
+
+        if (IsDialogueOpen)
+        {
+            DialogueNode node = _dialogueTree[_currentNodeIndex];
+            int maxChoice = (node.choices != null && node.choices.Length > 0) ? node.choices.Length : 1;
+            for (int i = 0; i < maxChoice && i < 9; i++)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+                {
+                    if (node.choices == null || node.choices.Length == 0) { CloseDialogue(); return; }
+                    int next = node.choices[i].nextNodeIndex;
+                    if (next < 0) CloseDialogue();
+                    else ShowNode(next);
+                    return;
+                }
+            }
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (IsAnyMenuOpen)
+                CloseAllMenus();
+            else if (!IsVillageOrMenuScene())
+                TogglePause();
         }
 
         if (playerInput != null && playerInput.actions["ToggleStats"].triggered)
@@ -99,16 +147,15 @@ public class GameManager : MonoBehaviour
             ToggleInventoryMenu();
     }
 
-
     public void ToggleStatsMenu()
     {
         isStatsMenuOpen = !isStatsMenuOpen;
 
         if (isStatsMenuOpen)
         {
-            isInventoryOpen = false;
+            isInventoryOpen  = false;
             isShadowArmyOpen = false;
-            if (inventoryPanel != null)  inventoryPanel.SetActive(false);
+            if (inventoryPanel  != null) inventoryPanel.SetActive(false);
             if (shadowArmyPanel != null) shadowArmyPanel.SetActive(false);
         }
 
@@ -130,9 +177,9 @@ public class GameManager : MonoBehaviour
 
         if (isInventoryOpen)
         {
-            isStatsMenuOpen = false;
+            isStatsMenuOpen  = false;
             isShadowArmyOpen = false;
-            if (statsPanel != null)     statsPanel.SetActive(false);
+            if (statsPanel      != null) statsPanel.SetActive(false);
             if (shadowArmyPanel != null) shadowArmyPanel.SetActive(false);
         }
 
@@ -154,7 +201,7 @@ public class GameManager : MonoBehaviour
         {
             isStatsMenuOpen = false;
             isInventoryOpen = false;
-            if (statsPanel != null)     statsPanel.SetActive(false);
+            if (statsPanel     != null) statsPanel.SetActive(false);
             if (inventoryPanel != null) inventoryPanel.SetActive(false);
         }
 
@@ -165,24 +212,96 @@ public class GameManager : MonoBehaviour
         UpdateCursorState();
     }
 
+    private void CloseAllMenus()
+    {
+        if (isStatsMenuOpen)       ToggleStatsMenu();
+        else if (isInventoryOpen)  ToggleInventoryMenu();
+        else if (isShadowArmyOpen) ToggleShadowArmyMenu();
+    }
+
     private void UpdateCursorState()
     {
         bool anyMenuOpen = isStatsMenuOpen || isInventoryOpen || isShadowArmyOpen;
-        Cursor.visible = anyMenuOpen;
+        Cursor.visible   = anyMenuOpen;
         Cursor.lockState = anyMenuOpen ? CursorLockMode.None : CursorLockMode.Locked;
+    }
+
+    public void TogglePause()
+    {
+        HealthSystem health = PlayerPersistence.instance?.GetComponent<HealthSystem>();
+        if (health != null && health.IsDead) return;
+
+        _isPaused = !_isPaused;
+        Time.timeScale = _isPaused ? 0f : 1f;
+        if (pausePanel != null) pausePanel.SetActive(_isPaused);
+        Cursor.visible   = _isPaused;
+        Cursor.lockState = _isPaused ? CursorLockMode.None : CursorLockMode.Locked;
+    }
+
+    public void ResumeGame()
+    {
+        if (_isPaused) TogglePause();
+    }
+
+    public void ShowDialogue(DialogueNode[] tree)
+    {
+        if (tree == null || tree.Length == 0) return;
+        _dialogueTree = tree;
+        ShowNode(0);
+    }
+
+    private void ShowNode(int index)
+    {
+        if (index < 0 || index >= _dialogueTree.Length) { CloseDialogue(); return; }
+        _currentNodeIndex = index;
+        DialogueNode node = _dialogueTree[index];
+        dialoguePanel.SetActive(true);
+        dialogueBodyText.text = node.text;
+        OnNodeShown?.Invoke(node);
+
+        if (node.choices == null || node.choices.Length == 0)
+        {
+            dialogueChoicesText.text = "[Press 1 to close]";
+            return;
+        }
+
+        string choiceDisplay = "";
+        for (int i = 0; i < node.choices.Length; i++)
+            choiceDisplay += $"{i + 1}. {node.choices[i].text}\n";
+        dialogueChoicesText.text = choiceDisplay.TrimEnd();
+    }
+
+    public void CloseDialogue()
+    {
+        if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        OnDialogueClosed?.Invoke();
+        _dialogueTree = null;
+        UpdateCursorState();
+    }
+
+    private bool IsVillageOrMenuScene()
+    {
+        return SceneManager.GetActiveScene().name == "MainMenu";
+    }
+
+    public void ReturnToMainMenu()
+    {
+        _isPaused      = false;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("MainMenu");
     }
 
     private void OnEnable()
     {
         HealthSystem.OnPlayerDied += HandlePlayerDeath;
-        SceneManager.sceneLoaded += OnSceneLoaded;
+        SceneManager.sceneLoaded  += OnSceneLoaded;
         PlayerAbilityInventory.OnNewAbilityAcquired += OnNewAbilityAcquired;
     }
 
     private void OnDisable()
     {
         HealthSystem.OnPlayerDied -= HandlePlayerDeath;
-        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded  -= OnSceneLoaded;
         PlayerAbilityInventory.OnNewAbilityAcquired -= OnNewAbilityAcquired;
     }
 
@@ -199,28 +318,20 @@ public class GameManager : MonoBehaviour
 
     private IEnumerator ShowGameOverScreenRoutine()
     {
-
         yield return new WaitForSeconds(gameOverDelay);
 
         Camera overviewCamera = GameObject.FindWithTag("OverviewCamera")?.GetComponent<Camera>();
-
         if (overviewCamera != null)
-        {
             overviewCamera.enabled = true;
-        }
         else
-        {
-            Debug.LogWarning("GameManager: No 'OverviewCamera' found. Can't switch camera on death.");
-        }
-
+            Debug.LogWarning("GameManager: No 'OverviewCamera' found.");
 
         AudioManager.Instance?.PlayGameOverStinger();
-        gameOverPanel.SetActive(true);
-
+        if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Time.timeScale = 0f;
 
         Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        Cursor.visible   = true;
     }
 
     public void StoreSavedStats(PlayerStatData data)
@@ -228,71 +339,118 @@ public class GameManager : MonoBehaviour
         savedStats = data;
     }
 
+    private void TrySaveGame(GameObject player)
+    {
+        MasterSaveData data = new MasterSaveData();
+        data.lastScene = "Village";
+
+        PlayerStats stats = player.GetComponent<PlayerStats>();
+        if (stats != null) data.statData = stats.GetStatData();
+
+        HealthSystem health = player.GetComponent<HealthSystem>();
+        if (health != null) data.vitals = health.GetVitalsSaveData();
+
+        PlayerAbilityInventory abi = player.GetComponent<PlayerAbilityInventory>();
+        if (abi != null) data.inventoryData = abi.SaveInventory();
+
+        PlayerWeaponInventory wepInv = player.GetComponent<PlayerWeaponInventory>();
+        if (wepInv != null) data.weaponData = wepInv.SaveWeaponInventory();
+
+        ShadowArmy shadows = player.GetComponent<ShadowArmy>();
+        if (shadows != null) data.shadowData = shadows.SaveArmy();
+
+        SaveManager.Save(data);
+    }
+
+    private void ApplySaveData(MasterSaveData data, GameObject player)
+    {
+        PlayerStats stats = player.GetComponent<PlayerStats>();
+        if (stats != null && data.statData != null)
+        {
+            stats.LoadStats(data.statData);
+            savedStats = data.statData; // keep in-memory copy for dungeon loads
+        }
+
+        HealthSystem health = player.GetComponent<HealthSystem>();
+        if (health != null) health.FullHeal();
+
+        PlayerAbilityInventory abi = player.GetComponent<PlayerAbilityInventory>();
+        if (abi != null && data.inventoryData != null) abi.LoadInventory(data.inventoryData);
+
+        PlayerWeaponInventory wepInv = player.GetComponent<PlayerWeaponInventory>();
+        if (wepInv != null && data.weaponData != null) wepInv.LoadWeaponInventory(data.weaponData);
+
+        ShadowArmy shadows = player.GetComponent<ShadowArmy>();
+        if (shadows != null && data.shadowData != null) shadows.LoadArmy(data.shadowData);
+    }
+
     public void RestartGame()
     {
-
-        if (gameOverPanel != null)
-        {
-            gameOverPanel.SetActive(false);
-        }
-        
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (pausePanel    != null) pausePanel.SetActive(false);
         StartCoroutine(LoadSceneRoutine(SceneManager.GetActiveScene().name));
-        
+    }
+
+    public void LoadScene(string sceneName)
+    {
+        spawnType          = default;
+        targetPortalID     = null;
+        targetSpawnPointID = null;
+        StartCoroutine(LoadSceneRoutine(sceneName));
     }
 
     public void LoadScene(string sceneName, Portal.SpawnTargetType type, string portalID, string spawnID)
     {
-        this.spawnType = type;
-        this.targetPortalID = portalID;
-        this.targetSpawnPointID = spawnID;
-        
+        spawnType          = type;
+        targetPortalID     = portalID;
+        targetSpawnPointID = spawnID;
         StartCoroutine(LoadSceneRoutine(sceneName));
     }
 
     private IEnumerator LoadSceneRoutine(string sceneName)
     {
+        _isPaused      = false;
         Time.timeScale = 1f;
-        if(loadingPanel != null) loadingPanel.SetActive(true);
+        if (loadingPanel != null) loadingPanel.SetActive(true);
 
-        float startTime = Time.time; 
-
+        float startTime = Time.time;
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
 
         while (!asyncLoad.isDone)
         {
-
-            if (asyncLoad.progress >= 0.9f)
-            {
-                if (Time.time - startTime >= 3.0f)
-                {
-                    asyncLoad.allowSceneActivation = true;
-                }
-            }
-            yield return null; 
+            if (asyncLoad.progress >= 0.9f && Time.time - startTime >= 3.0f)
+                asyncLoad.allowSceneActivation = true;
+            yield return null;
         }
     }
 
-
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        if (scene.name == "MainMenu")
+        {
+            if (loadingPanel != null) loadingPanel.SetActive(false);
+            if (pausePanel   != null) pausePanel.SetActive(false);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible   = true;
+            RegisterButtonSounds();
+            return;
+        }
+
         if (PlayerPersistence.instance != null)
         {
             GameObject player = PlayerPersistence.instance.gameObject;
 
             CharacterController controller = player.GetComponent<CharacterController>();
             if (controller != null) controller.enabled = true;
-            
+
             Character character = player.GetComponent<Character>();
             if (character != null) character.enabled = true;
 
             HealthSystem health = player.GetComponent<HealthSystem>();
             if (health != null && health.playerSkin != null)
-            {
                 health.playerSkin.SetActive(true);
-            }
 
             Transform spawnPoint = FindSpawnPoint();
-            
             if (spawnPoint != null)
             {
                 if (controller != null) controller.enabled = false;
@@ -300,19 +458,35 @@ public class GameManager : MonoBehaviour
                 player.transform.rotation = spawnPoint.rotation;
                 if (controller != null) controller.enabled = true;
             }
-            
+
             PlayerStats playerStats = player.GetComponent<PlayerStats>();
-            if (scene.name == "Village") 
+
+            if (scene.name == "Village")
             {
-                playerStats.SaveStats(this);
+                if (pendingSaveLoad != null)
+                {
+                    ApplySaveData(pendingSaveLoad, player);
+                    pendingSaveLoad = null;
+                }
+                else if (SaveManager.PendingLoad)
+                {
+                    MasterSaveData saved = SaveManager.Load();
+                    if (saved != null) ApplySaveData(saved, player);
+                    SaveManager.PendingLoad = false;
+                }
+                else
+                {
+                    playerStats.SaveStats(this);
+                    TrySaveGame(player);
+                }
             }
-            else if (savedStats != null) 
+            else if (savedStats != null)
             {
                 playerStats.LoadStats(savedStats);
-                health.FullHeal();
+                if (health != null) health.FullHeal();
             }
         }
-        
+
         if (spawnType == Portal.SpawnTargetType.PortalID && !string.IsNullOrEmpty(targetPortalID))
         {
             Portal[] portals = FindObjectsByType<Portal>(FindObjectsSortMode.None);
@@ -326,50 +500,51 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        targetPortalID = null;
+        targetPortalID     = null;
         targetSpawnPointID = null;
-        
-        if(loadingPanel != null) loadingPanel.SetActive(false);
+
+        if (loadingPanel != null) loadingPanel.SetActive(false);
 
         RegisterButtonSounds();
 
         Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-        
+        Cursor.visible   = false;
+
         if (scene.name != "Village")
-        {
             StartCoroutine(DungeonIntroSequence());
-        }
     }
-    
+
     private IEnumerator DungeonIntroSequence()
     {
-        // Find the cameras
         GameObject playerCamObject = PlayerPersistence.instance.GetComponentInChildren<Camera>().gameObject;
         Camera overviewCamera = GameObject.FindWithTag("OverviewCamera")?.GetComponent<Camera>();
 
-        // Switch cameras
-        if (playerCamObject != null) playerCamObject.SetActive(false);
-        if (overviewCamera != null) overviewCamera.enabled = true;
-        if (dungeonTitleText != null) dungeonTitleText.gameObject.SetActive(true);
+        if (playerCamObject != null)  playerCamObject.SetActive(false);
+        if (overviewCamera  != null)  overviewCamera.enabled = true;
+        if (dungeonTitleText != null)
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            dungeonTitleText.text = sceneName switch
+            {
+                "Shadowcrypt Castle" => "Shadowcrypt Castle",
+                "Inferno"            => "Inferno",
+                "Training"           => "Training Grounds",
+                _                    => sceneName
+            };
+            dungeonTitleText.gameObject.SetActive(true);
+        }
 
-        // Wait
         yield return new WaitForSeconds(dungeonIntroDuration);
 
-        // Switch cameras back
         if (dungeonTitleText != null) dungeonTitleText.gameObject.SetActive(false);
-        if (overviewCamera != null) overviewCamera.enabled = false;
-        if (playerCamObject != null) playerCamObject.SetActive(true);
-        
+        if (overviewCamera  != null)  overviewCamera.enabled = false;
+        if (playerCamObject != null)  playerCamObject.SetActive(true);
+
         WaveSpawner spawner = FindAnyObjectByType<WaveSpawner>();
         if (spawner != null)
-        {
             spawner.BeginSpawning();
-        }
         else
-        {
             Debug.LogError("Dungeon Intro finished, but no WaveSpawner was found!");
-        }
     }
 
     private void RegisterButtonSounds()
@@ -387,11 +562,9 @@ public class GameManager : MonoBehaviour
             foreach (Portal portal in portals)
             {
                 if (portal.portalID == targetPortalID)
-                {
                     return portal.transform;
-                }
             }
-            Debug.LogWarning("Portal target '" + targetPortalID + "' not found! Spawning at 0,0,0.");
+            Debug.LogWarning("Portal target '" + targetPortalID + "' not found!");
         }
         else if (spawnType == Portal.SpawnTargetType.SpawnPointID && !string.IsNullOrEmpty(targetSpawnPointID))
         {
@@ -399,14 +572,15 @@ public class GameManager : MonoBehaviour
             foreach (SpawnPoint spawn in spawners)
             {
                 if (spawn.spawnPointID == targetSpawnPointID)
-                {
                     return spawn.transform;
-                }
             }
-            Debug.LogWarning("SpawnPoint target '" + targetSpawnPointID + "' not found! Spawning at 0,0,0.");
+            Debug.LogWarning("SpawnPoint target '" + targetSpawnPointID + "' not found!");
         }
 
-        Debug.LogError("No valid spawn point found! Spawning at world origin (0, 0, 0).");
+        SpawnPoint fallback = FindAnyObjectByType<SpawnPoint>();
+        if (fallback != null) return fallback.transform;
+
+        Debug.LogError("No valid spawn point found! Spawning at world origin.");
         return null;
     }
 }
