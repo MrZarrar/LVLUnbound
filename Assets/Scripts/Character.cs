@@ -35,6 +35,25 @@ public class Character : MonoBehaviour
     [SerializeField] private AudioClip healingLoopClip;
     [SerializeField] private AudioSource loopSource;
 
+    // Flight audio & VFX — set at runtime by FlyAbilityData.Execute()
+    [HideInInspector] public AudioClip flightLoopClip;
+    [HideInInspector] public AudioClip sonicBoomClip;
+    [HideInInspector] public AudioClip flyLandClip;
+    [HideInInspector] public GameObject flyVFX;
+    [HideInInspector] public float flyLaunchSpeed;
+    [HideInInspector] public Vector3 lastCollisionNormal = Vector3.up;
+    [HideInInspector] public float flyFlightSpeed;
+    [HideInInspector] public float flyBoostSpeed;
+    [HideInInspector] public float flyBaseFlightSpeed;
+    [HideInInspector] public float flyBaseBoostSpeed;
+    [HideInInspector] public float flyBoostStaminaDrain;
+
+    [Header("Flight")]
+    [Tooltip("Child Transform holding the mesh/animator — rotated during flight for body tilt effect.")]
+    public Transform modelRoot;
+    [Tooltip("Height above feet of the pivot point for body roll during flight (~waist height).")]
+    [SerializeField] private float rollPivotHeight = 0.9f;
+
 
     // too high of velocity damp time can cause sliding 
     [Header("Animation Smoothing")]
@@ -61,7 +80,10 @@ public class Character : MonoBehaviour
 
     public ChargingState charging;
     public HealingState healing;
+    public FlyingState flying;
+    public FlyLandingState flyLanding;
 
+    [HideInInspector] public bool isFlying;
 
     [HideInInspector]
     public State previousMovementState;
@@ -98,7 +120,7 @@ public class Character : MonoBehaviour
         controller = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
         playerInput = GetComponent<PlayerInput>();
-        if (loopSource != null) loopSource.spatialBlend = 1f;
+        if (loopSource != null) loopSource.spatialBlend = 0f;
         cameraTransform = Camera.main.transform;
 
         healthSystem = GetComponent<HealthSystem>();
@@ -124,6 +146,8 @@ public class Character : MonoBehaviour
         casting = new CastingState(this, movementSM);
         charging = new ChargingState(this, movementSM);
         healing = new HealingState(this, movementSM);
+        flying = new FlyingState(this, movementSM);
+        flyLanding = new FlyLandingState(this, movementSM);
 
 
         movementSM.Initialize(standing);
@@ -145,6 +169,16 @@ public class Character : MonoBehaviour
         if (abilityController == null) return;
         if (GameManager.instance != null && GameManager.instance.IsDialogueOpen) return;
 
+        // During flight: block all actions except toggling flight off
+        if (isFlying)
+        {
+            if (ability1Action.triggered) TryToggleFlight(0);
+            if (ability2Action.triggered) TryToggleFlight(1);
+            if (ability3Action.triggered) TryToggleFlight(2);
+            if (ability4Action.triggered) TryToggleFlight(3);
+            return;
+        }
+
         if (ability1Action.triggered) abilityController.UseAbility(0, null);
         if (ability2Action.triggered) abilityController.UseAbility(1, null);
         if (ability3Action.triggered) abilityController.UseAbility(2, null);
@@ -157,9 +191,39 @@ public class Character : MonoBehaviour
         }
     }
 
+    private void TryToggleFlight(int slot)
+    {
+        AbilityData ability = abilityController.GetAbility(slot);
+        if (ability is FlyAbilityData)
+            ExitFlight();
+    }
+
     private void FixedUpdate()
     {
         movementSM.currentState.PhysicsUpdate(speedModifier);
+    }
+
+    private void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        lastCollisionNormal = hit.normal;
+    }
+
+    private void LateUpdate()
+    {
+        if (isFlying && modelRoot != null)
+        {
+            float rollAngle = flying.currentRoll;
+            Quaternion rollQ = Quaternion.Euler(0f, 0f, rollAngle);
+            Vector3 pivot = new Vector3(0f, rollPivotHeight, 0f);
+
+            // Rotate around pivot (waist-level) rather than modelRoot origin (feet)
+            modelRoot.localPosition = pivot + rollQ * (-pivot);
+            modelRoot.localRotation = Quaternion.Euler(-flying.currentTilt, 0f, rollAngle);
+        }
+        else if (modelRoot != null)
+        {
+            modelRoot.localPosition = Vector3.zero;
+        }
     }
 
     public void SetMovementStats(float newSprintSpeed, float newStaminaRegen, float newStaminaDrain)
@@ -235,6 +299,53 @@ public class Character : MonoBehaviour
     {
         if (loopSource != null && loopSource.clip == healingLoopClip)
             loopSource.Stop();
+    }
+
+
+    public void SetFlightConfig(float ascend, float descend, float launch, float flightSpd, float boostSpd, float boostDrain, GameObject auraVFX, AudioClip loopClip, AudioClip boomClip, AudioClip landClip)
+    {
+        flying.ascendSpeed = ascend;
+        flying.descendSpeed = descend;
+        flyLaunchSpeed = launch;
+        flyBaseFlightSpeed = flightSpd;
+        flyBaseBoostSpeed  = boostSpd;
+        flyFlightSpeed = flightSpd;
+        flyBoostSpeed = boostSpd;
+        flyBoostStaminaDrain = boostDrain;
+        flyVFX = auraVFX;
+        flightLoopClip = loopClip;
+        sonicBoomClip = boomClip;
+        flyLandClip = landClip;
+    }
+
+    public void ExitFlight()
+    {
+        if (isFlying)
+            flying.CancelFlight();
+    }
+
+    public void StartFlightSound()
+    {
+        if (loopSource == null || flightLoopClip == null) return;
+        loopSource.clip = flightLoopClip;
+        loopSource.loop = true;
+        loopSource.Play();
+    }
+
+    public void StopFlightSound()
+    {
+        if (loopSource != null && loopSource.clip == flightLoopClip)
+            loopSource.Stop();
+    }
+
+    public void PlaySonicBoom()
+    {
+        if (sonicBoomClip != null) AudioSource.PlayClipAtPoint(sonicBoomClip, transform.position);
+    }
+
+    public void PlayFlyLandSound()
+    {
+        if (flyLandClip != null) AudioSource.PlayClipAtPoint(flyLandClip, transform.position);
     }
 }
  
