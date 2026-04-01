@@ -37,6 +37,7 @@ public class PlayerStats : MonoBehaviour
     [SerializeField] private float baseStaminaDrain = 90f;
     [Space]
     [SerializeField] private float agiSprintBonus = 0.02f;     // Bonus speed per agility point
+    [SerializeField] private float agiFlightBonus = 0.02f;     // Bonus flight speed per agility point
     [SerializeField] private float agiRegenBonus = 0.01f;      // Bonus regen per agility point
     [SerializeField] private float agiDrainReduction = 0.005f;  // Drain reduction per agility point
     [SerializeField] private float minStaminaDrain = 2f;
@@ -277,6 +278,12 @@ public class PlayerStats : MonoBehaviour
         totalStaminaDrain = Mathf.Max(totalStaminaDrain, minStaminaDrain);
 
         character.SetMovementStats(totalSprintSpeed, totalStaminaRegen, totalStaminaDrain);
+
+        if (character.flyBaseFlightSpeed > 0f)
+        {
+            character.flyFlightSpeed = character.flyBaseFlightSpeed + (agi * agiFlightBonus);
+            character.flyBoostSpeed  = character.flyBaseBoostSpeed  + (agi * agiFlightBonus);
+        }
     }
 
 

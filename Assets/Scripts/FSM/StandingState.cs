@@ -73,7 +73,7 @@ public class StandingState: State
         }
         
 
-       if (sprintAction.IsPressed() && input.magnitude > 0 && character.healthSystem.GetCurrentStamina() > 0)
+       if (sprintAction.IsPressed() && input.magnitude > 0 && character.healthSystem.GetCurrentStamina() > 0 && !character.healthSystem.IsStaminaExhausted())
         {
             stateMachine.ChangeState(character.sprinting);
             return; 

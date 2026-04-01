@@ -37,6 +37,10 @@ public class HealthSystem : MonoBehaviour
 
     private bool isDying = false;
 
+    [Header("Stamina Recovery")]
+    [SerializeField] private float staminaRecoveryPercent = 0.25f; // Must regen to this % of max before stamina actions re-enable
+    private bool isStaminaExhausted = false;
+
     void Start()
     {
         animator = GetComponent<Animator>();
@@ -89,6 +93,7 @@ public class HealthSystem : MonoBehaviour
             if (playerStaminaBar != null) playerStaminaBar.SetStamina(currentStamina);
             return true;
         }
+        isStaminaExhausted = true;
         return false;
     }
 
@@ -96,11 +101,14 @@ public class HealthSystem : MonoBehaviour
     {
         currentStamina += amount;
         currentStamina = Mathf.Clamp(currentStamina, 0, maxStamina);
+        if (isStaminaExhausted && currentStamina >= maxStamina * staminaRecoveryPercent)
+            isStaminaExhausted = false;
         if (playerStaminaBar != null) playerStaminaBar.SetStamina(currentStamina);
     }
 
     public float GetCurrentStamina() { return currentStamina; }
     public bool IsStaminaFull() { return currentStamina >= maxStamina; }
+    public bool IsStaminaExhausted() => isStaminaExhausted;
 
     public bool TryUseMana(float amount)
     {

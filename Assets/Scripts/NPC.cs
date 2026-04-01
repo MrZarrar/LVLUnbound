@@ -62,6 +62,8 @@ public class NPC : MonoBehaviour
     {
         if (!playerInRange || playerInput == null) return;
         if (GameManager.instance != null && GameManager.instance.IsDialogueOpen) return;
+        Character character = playerInput.GetComponent<Character>();
+        if (character != null && character.isFlying) return;
         if (playerInput.actions["Interact"].WasPressedThisFrame())
             GameManager.instance?.ShowDialogue(dialogueTree);
     }

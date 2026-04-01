@@ -75,6 +75,8 @@ public class ShadowRagdoll : MonoBehaviour
 
         // Read the Interact action from the player's PlayerInput.
         PlayerInput pi = _player.GetComponent<PlayerInput>();
+        Character flyCheck = _player.GetComponent<Character>();
+        if (flyCheck != null && flyCheck.isFlying) return;
         bool holdingE = pi != null && pi.actions["Interact"].IsPressed();
 
         if (holdingE)

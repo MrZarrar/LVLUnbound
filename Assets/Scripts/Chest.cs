@@ -57,6 +57,8 @@ public class Chest : MonoBehaviour
     void Update()
     {
         if (isOpened || !playerInRange || playerInput == null) return;
+        Character character = playerInput.GetComponent<Character>();
+        if (character != null && character.isFlying) return;
 
         if (playerInput.actions["Interact"].WasPressedThisFrame())
             Open();

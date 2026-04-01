@@ -19,6 +19,8 @@ public class State
     public InputAction attackAction;
     public InputAction rangedAttackAction;
     public InputAction chargeManaAction;
+    public InputAction flyAscendAction;
+    public InputAction flyDescendAction;
 
     public State(Character _character, StateMachine _stateMachine)
     {
@@ -34,6 +36,8 @@ public class State
         attackAction = character.playerInput.actions["Attack"];
         rangedAttackAction = character.playerInput.actions["RangedAttack"];
         chargeManaAction = character.playerInput.actions["ChargeMana"];
+        flyAscendAction = character.playerInput.actions["FlyAscend"];
+        flyDescendAction = character.playerInput.actions["FlyDescend"];
     }
  
     public virtual void Enter()
