@@ -29,6 +29,11 @@ public class EnemyDamageDealer : MonoBehaviour
         this.weaponDamage = data.meleeWeaponDamage;
     }
 
+    public void Setup(float damage)
+    {
+        this.weaponDamage = damage;
+    }
+
     public void SetTargetTag(string tag)
     {
         _targetTag = tag;
