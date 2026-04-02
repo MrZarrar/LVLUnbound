@@ -14,7 +14,7 @@ public class HealingState : State
     static readonly Vector3 crouchCenter = new Vector3(0f, 0.65f, 0f);
 
 
-    private float healthPerSecond = 10f; // How much HP you heal
+    private float healthPerSecond = 20f; // How much HP you heal
     private float manaCostPerSecond = 30f; // How much mana it costs
 
     public HealingState(Character _character, StateMachine _stateMachine) : base(_character, _stateMachine)
