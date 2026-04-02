@@ -2,12 +2,16 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+using System.Linq;
 
 public class WaveSpawner : MonoBehaviour
 {
     [Header("Wave Config")]
     [SerializeField] private Wave[] waves;
     [SerializeField] private Transform[] spawnPoints;
+
+    [Header("Adaptive Config (optional - overrides static waves)")]
+    [SerializeField] private AdaptiveWaveConfig adaptiveConfig;
 
     [SerializeField] private GameObject exitPortalPrefab;
     [SerializeField] private Transform exitPortalSpawnPoint;
@@ -81,7 +85,7 @@ public class WaveSpawner : MonoBehaviour
         else
         {
             Debug.LogError("WaveSpawner could not find GameManager! UI will not work.");
-            // We can return here to prevent a crash
+
             return;
         }
 
@@ -103,7 +107,9 @@ public class WaveSpawner : MonoBehaviour
 
     void StartWave(int waveIndex)
     {
-        if (waveIndex >= waves.Length)
+        int totalWaves = adaptiveConfig != null ? adaptiveConfig.waveTiers.Length : waves.Length;
+
+        if (waveIndex >= totalWaves)
         {
             if (!bossHasSpawned && bossPrefab != null)
             {
@@ -116,15 +122,31 @@ public class WaveSpawner : MonoBehaviour
             return;
         }
 
-        Wave currentWave = waves[waveIndex];
-        enemiesLeftInWave = currentWave.spawnCount;
-
         AudioManager.Instance?.PlaySFX(waveStartClip);
         StartCoroutine(ShowWaveAnnouncement("Wave " + (currentWaveIndex + 1)));
 
-        UpdateUI();
+        if (adaptiveConfig != null)
+        {
+            AdaptiveWaveTier tier = adaptiveConfig.waveTiers[waveIndex];
+            enemiesLeftInWave = tier.spawnCount;
 
-        StartCoroutine(SpawnWaveRoutine(currentWave));
+            PlayerStats stats = PlayerPersistence.instance.GetComponent<PlayerStats>();
+            BuildProfile profile = BuildProfile.FromPlayer(stats);
+            List<EnemyData> composedEnemies = WaveComposer.ComposeWave(profile, adaptiveConfig, waveIndex);
+
+            LogWaveComposition(profile, composedEnemies);
+
+            UpdateUI();
+            StartCoroutine(SpawnAdaptiveWaveRoutine(composedEnemies, tier.timeBetweenSpawns, tier.scaling));
+        }
+        else
+        {
+            Wave currentWave = waves[waveIndex];
+            enemiesLeftInWave = currentWave.spawnCount;
+
+            UpdateUI();
+            StartCoroutine(SpawnWaveRoutine(currentWave));
+        }
     }
 
     IEnumerator SpawnWaveRoutine(Wave wave)
@@ -139,6 +161,40 @@ public class WaveSpawner : MonoBehaviour
 
             yield return new WaitForSeconds(wave.timeBetweenSpawns);
         }
+    }
+
+    IEnumerator SpawnAdaptiveWaveRoutine(List<EnemyData> enemies, float timeBetweenSpawns, EnemyScaling scaling)
+    {
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            Transform spawnPoint = spawnPoints[Random.Range(0, spawnPoints.Length)];
+
+            GameObject spawned = Instantiate(enemies[i].enemyPrefab, spawnPoint.position, spawnPoint.rotation);
+
+            Enemy enemy = spawned.GetComponent<Enemy>();
+            if (enemy != null)
+            {
+                enemy.ApplyWaveScaling(scaling);
+            }
+
+            if (enemySpawnClip != null) AudioSource.PlayClipAtPoint(enemySpawnClip, spawnPoint.position);
+
+            yield return new WaitForSeconds(timeBetweenSpawns);
+        }
+    }
+
+    private void LogWaveComposition(BuildProfile profile, List<EnemyData> enemies)
+    {
+        string buildInfo = $"Build: STR={profile.StrengthWeight:F2} AGI={profile.AgilityWeight:F2} INT={profile.IntelligenceWeight:F2} VIT={profile.VitalityWeight:F2}";
+        string flags = "";
+        if (profile.IsMeleeFocused) flags += "Melee ";
+        if (profile.IsCasterFocused) flags += "Caster ";
+        if (profile.IsAgilityFocused) flags += "Agility ";
+        if (profile.IsTankFocused) flags += "Tank ";
+        if (profile.IsBalanced) flags += "Balanced";
+
+        string enemyNames = string.Join(", ", enemies.Select(e => e.name));
+        Debug.Log($"[AdaptiveWave] {buildInfo} [{flags.Trim()}] | Spawning: {enemyNames}");
     }
 
     void SpawnBoss()
@@ -234,7 +290,8 @@ public class WaveSpawner : MonoBehaviour
 
         enemiesLeftText.text = $"Enemies Left: {enemiesLeftInWave}";
 
-        int wavesLeft = waves.Length - currentWaveIndex;
+        int totalWaves = adaptiveConfig != null ? adaptiveConfig.waveTiers.Length : waves.Length;
+        int wavesLeft = totalWaves - currentWaveIndex;
 
         if (wavesLeft > 0)
         {
