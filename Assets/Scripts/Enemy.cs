@@ -36,6 +36,8 @@ public class Enemy : MonoBehaviour
     private float meleeAttackCD, meleeAttackRange, meleeWeaponDamage;
     private float rangedAttackCD, rangedAttackRange, rangedWeaponDamage, projectileSpeed;
     private bool hasRangedAttack;
+    private float agentChaseSpeed;
+    private float agentPatrolSpeed;
     private float meleeTimePassed;
     private float rangedTimePassed;
     private float _damageStaggerCooldown = 0f;
@@ -91,7 +93,7 @@ public class Enemy : MonoBehaviour
     private int strafeDirection = 1;
 
 
-    void Start()
+    void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponent<Animator>();
@@ -129,10 +131,13 @@ public class Enemy : MonoBehaviour
         aggroRange = enemyData.aggroRange;
         XPDrop = enemyData.XPDrop;
 
+        agentChaseSpeed = enemyData.agentSpeed;
+        agentPatrolSpeed = enemyData.patrolSpeed;
+
         EnemyDamageDealer[] allDealers = GetComponentsInChildren<EnemyDamageDealer>();
         foreach (EnemyDamageDealer dealer in allDealers)
         {
-            dealer.Setup(enemyData);
+            dealer.Setup(meleeWeaponDamage);
         }
 
         healthBar.SetMaxHP((int)health);
@@ -140,8 +145,29 @@ public class Enemy : MonoBehaviour
         abilityController = GetComponent<AbilityController>();
 
         currentState = EnemyState.Patrolling;
-        agent.speed = enemyData.patrolSpeed * _speedMultiplier;
+        agent.speed = agentPatrolSpeed * _speedMultiplier;
         SetNewPatrolPoint();
+    }
+
+    public void ApplyWaveScaling(EnemyScaling scaling)
+    {
+        health *= scaling.healthMultiplier;
+        healthBar.SetMaxHP((int)health);
+
+        meleeWeaponDamage *= scaling.damageMultiplier;
+        rangedWeaponDamage *= scaling.damageMultiplier;
+
+        agentChaseSpeed *= scaling.speedMultiplier;
+        agentPatrolSpeed *= scaling.speedMultiplier;
+        agent.speed = agentPatrolSpeed * _speedMultiplier;
+
+        XPDrop = Mathf.RoundToInt(XPDrop * scaling.xpMultiplier);
+
+        EnemyDamageDealer[] allDealers = GetComponentsInChildren<EnemyDamageDealer>();
+        foreach (EnemyDamageDealer dealer in allDealers)
+        {
+            dealer.Setup(meleeWeaponDamage);
+        }
     }
 
     void Update()
@@ -170,7 +196,7 @@ public class Enemy : MonoBehaviour
                 else
                 {
                     agent.isStopped = false;
-                    agent.speed = enemyData.patrolSpeed * _speedMultiplier;
+                    agent.speed = agentPatrolSpeed * _speedMultiplier;
                     agent.stoppingDistance = 2f;
                     HandlePatrollingAI();
                 }
@@ -203,7 +229,7 @@ public class Enemy : MonoBehaviour
                         cachedBestAttack = EvaluateBestAttack(distanceToPlayer);
                     }
 
-                    agent.speed = enemyData.agentSpeed * _speedMultiplier;
+                    agent.speed = agentChaseSpeed * _speedMultiplier;
                     HandleChasingAI(distanceToPlayer);
                 }
                 else
@@ -220,7 +246,7 @@ public class Enemy : MonoBehaviour
                         searchTimer = 0f;
                         searchAttempts = 0;
                         agent.isStopped = false;
-                        agent.speed = enemyData.agentSpeed * _speedMultiplier;
+                        agent.speed = agentChaseSpeed * _speedMultiplier;
                         agent.stoppingDistance = 2f;
                         agent.SetDestination(lastSeenPosition);
                     }
@@ -233,7 +259,7 @@ public class Enemy : MonoBehaviour
                 break;
 
             case EnemyState.Searching:
-                agent.speed = enemyData.agentSpeed * _speedMultiplier;
+                agent.speed = agentChaseSpeed * _speedMultiplier;
                 HandleSearchingAI(distanceToPlayer);
                 break;
         }
