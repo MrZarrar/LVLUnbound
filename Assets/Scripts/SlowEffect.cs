@@ -20,7 +20,6 @@ public class SlowEffect : MonoBehaviour
         }
 
         enemy.ApplySlowdown(duration, slowAmount);
-        Debug.Log($"[SlowEffect] Slow effect applied to {gameObject.name} ({slowAmount * 100f:F0}% slow for {duration}s)");
 
         if (_trackCoroutine == null)
             _trackCoroutine = StartCoroutine(TrackDuration());
@@ -34,7 +33,6 @@ public class SlowEffect : MonoBehaviour
             _remainingDuration -= Time.deltaTime;
         }
 
-        Debug.Log($"[SlowEffect] Slow effect ended on {gameObject.name}");
         _trackCoroutine = null;
         Destroy(this);
     }

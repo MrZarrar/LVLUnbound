@@ -4,6 +4,9 @@ using UnityEngine;
 using UnityEngine.AI;
 using System;
 
+// Enemy AI with three states: Patrolling, Chasing, and Searching.
+// Attack decisions are scored each AIEvalInterval rather than checked every frame
+// to avoid expensive raycasts on dozens of enemies simultaneously.
 public class Enemy : MonoBehaviour
 {
     [SerializeField] private EnemyData enemyData;
@@ -49,6 +52,10 @@ public class Enemy : MonoBehaviour
 
     public static event Action OnEnemyDied;
 
+    // --- Static enemy registry (avoids FindGameObjectsWithTag) ---
+    private static readonly List<Enemy> _allEnemies = new List<Enemy>(64);
+    public static IReadOnlyList<Enemy> AllEnemies => _allEnemies;
+
     GameObject player;
     NavMeshAgent agent;
     Animator animator;
@@ -92,6 +99,20 @@ public class Enemy : MonoBehaviour
     private float strafeChangeInterval = 2f;
     private int strafeDirection = 1;
 
+    // Cached component lookups (Phase 2B)
+    private EnemyDamageDealer[] _cachedDealers;
+    private Collider _mainCollider;
+
+
+    void OnEnable()
+    {
+        _allEnemies.Add(this);
+    }
+
+    void OnDisable()
+    {
+        _allEnemies.Remove(this);
+    }
 
     void Awake()
     {
@@ -101,6 +122,7 @@ public class Enemy : MonoBehaviour
 
         playerLayer = LayerMask.NameToLayer("Player");
         allColliders = GetComponentsInChildren<Collider>();
+        _mainCollider = GetComponent<Collider>();
 
         // Ragdoll bones on living enemies must be kinematic so the physics engine
         // does not push them when the player's CharacterController overlaps.
@@ -134,8 +156,8 @@ public class Enemy : MonoBehaviour
         agentChaseSpeed = enemyData.agentSpeed;
         agentPatrolSpeed = enemyData.patrolSpeed;
 
-        EnemyDamageDealer[] allDealers = GetComponentsInChildren<EnemyDamageDealer>();
-        foreach (EnemyDamageDealer dealer in allDealers)
+        _cachedDealers = GetComponentsInChildren<EnemyDamageDealer>();
+        foreach (EnemyDamageDealer dealer in _cachedDealers)
         {
             dealer.Setup(meleeWeaponDamage);
         }
@@ -163,8 +185,7 @@ public class Enemy : MonoBehaviour
 
         XPDrop = Mathf.RoundToInt(XPDrop * scaling.xpMultiplier);
 
-        EnemyDamageDealer[] allDealers = GetComponentsInChildren<EnemyDamageDealer>();
-        foreach (EnemyDamageDealer dealer in allDealers)
+        foreach (EnemyDamageDealer dealer in _cachedDealers)
         {
             dealer.Setup(meleeWeaponDamage);
         }
@@ -189,7 +210,6 @@ public class Enemy : MonoBehaviour
             case EnemyState.Patrolling:
                 if (distanceToPlayer <= aggroRange)
                 {
-                    Debug.Log($"[{name}][Patrolling] → Chasing: player spotted at {distanceToPlayer:F1}m (aggroRange={aggroRange:F1}m)");
                     if (aggroClip != null) AudioSource.PlayClipAtPoint(aggroClip, transform.position);
                     currentState = EnemyState.Chasing;
                 }
@@ -241,7 +261,6 @@ public class Enemy : MonoBehaviour
 
                     if (lastSeenPosition != Vector3.zero)
                     {
-                        Debug.Log($"[{name}][Chasing] → Searching: player left aggro range ({distanceToPlayer:F1}m). Heading to last seen position {lastSeenPosition}");
                         currentState = EnemyState.Searching;
                         searchTimer = 0f;
                         searchAttempts = 0;
@@ -252,7 +271,6 @@ public class Enemy : MonoBehaviour
                     }
                     else
                     {
-                        Debug.Log($"[{name}][Chasing] → Patrolling: player left aggro range, no last-seen position recorded.");
                         currentState = EnemyState.Patrolling;
                     }
                 }
@@ -282,7 +300,6 @@ public class Enemy : MonoBehaviour
         NavMeshHit hit;
         if (NavMesh.SamplePosition(randomDirection, out hit, patrolRadius, 1))
         {
-            Debug.Log($"[{name}][Patrolling] New patrol point set: {hit.position}");
             agent.SetDestination(hit.position);
         }
     }
@@ -297,7 +314,6 @@ public class Enemy : MonoBehaviour
             distanceToPlayer <= enemyData.specialAbilityRange &&
             abilityController.IsReady(SpecialAbilitySlot))
         {
-            Debug.Log($"[{name}][Chasing] Special ability fired at {distanceToPlayer:F1}m");
             abilityController.UseAbility(SpecialAbilitySlot, player);
         }
 
@@ -333,8 +349,6 @@ public class Enemy : MonoBehaviour
 
                 if (timedOut)
                 {
-                    Debug.Log($"[{name}][Chasing] Reposition timed out ({RepositionTimeout}s). " +
-                              (hasMeleeAttack ? "Hybrid: pushing toward player." : "Resuming attack logic."));
                     if (hasMeleeAttack)
                     {
                         agent.isStopped = false;
@@ -344,7 +358,6 @@ public class Enemy : MonoBehaviour
                 }
                 else
                 {
-                    Debug.Log($"[{name}][Chasing] Reposition complete. Resuming attack logic.");
                 }
             }
             else
@@ -358,6 +371,9 @@ public class Enemy : MonoBehaviour
     }
 
 
+    // Scores all available attacks by damage potential and picks the best one.
+    // This replaces the old rigid if/else chain (melee always first) so ranged
+    // enemies can prefer their higher-damage ranged attack when conditions allow.
     private AttackOption EvaluateBestAttack(float distanceToPlayer)
     {
         AttackOption best = AttackOption.None;
@@ -391,7 +407,6 @@ public class Enemy : MonoBehaviour
 
     private void ExecuteMeleeAttack()
     {
-        Debug.Log($"[{name}][Chasing] Executing MELEE attack (dmg={meleeWeaponDamage})");
         agent.isStopped = false;
         agent.stoppingDistance = enemyData.stoppingDistance;
         agent.SetDestination(player.transform.position);
@@ -402,7 +417,6 @@ public class Enemy : MonoBehaviour
 
     private void ExecuteRangedAttack()
     {
-        Debug.Log($"[{name}][Chasing] Executing RANGED attack (dmg={rangedWeaponDamage})");
         agent.isStopped = true;
         agent.stoppingDistance = enemyData.stoppingDistance;
         animator.SetTrigger("rangedAttack");
@@ -416,7 +430,6 @@ public class Enemy : MonoBehaviour
         // A) FLEE: Pure ranged enemy, player is dangerously close.
         if (!hasMeleeAttack && hasRangedAttack && distanceToPlayer < enemyData.fleeDistance)
         {
-            Debug.Log($"[{name}][Chasing] Fallback A — FLEE: player too close ({distanceToPlayer:F1}m < fleeDistance={enemyData.fleeDistance:F1}m)");
             agent.isStopped = false;
             agent.stoppingDistance = 0.1f;
             Vector3 fleeDirection = (transform.position - player.transform.position).normalized;
@@ -427,7 +440,6 @@ public class Enemy : MonoBehaviour
         //    Hybrids skip this and fall through to D (chase with melee instead).
         else if (hasRangedAttack && !hasMeleeAttack && distanceToPlayer <= rangedAttackRange && !hasLineOfSight)
         {
-            Debug.Log($"[{name}][Chasing] Fallback B — REPOSITION: pure ranged, no LoS at {distanceToPlayer:F1}m");
             StartRepositioning();
         }
         // C) MAINTAIN DISTANCE: Pure ranged (no melee fallback), in range,
@@ -437,14 +449,12 @@ public class Enemy : MonoBehaviour
         //    Hybrid enemies with melee should CHASE to engage in close combat instead.
         else if (hasRangedAttack && !hasMeleeAttack && distanceToPlayer <= rangedAttackRange && hasLineOfSight)
         {
-            Debug.Log($"[{name}][Chasing] Fallback C — MAINTAIN DISTANCE: pure ranged on CD, holding at {distanceToPlayer:F1}m");
             MaintainDistance(distanceToPlayer, enemyData.stoppingDistance);
         }
         // D) CHASE: Has melee (hybrid or melee-only) — always push toward the player
         //    while ranged/melee cooldowns tick down.
         else if (hasMeleeAttack)
         {
-            Debug.Log($"[{name}][Chasing] Fallback D — CHASE (melee/hybrid): closing in at {distanceToPlayer:F1}m");
             agent.isStopped = false;
             agent.stoppingDistance = enemyData.stoppingDistance;
             agent.SetDestination(player.transform.position);
@@ -452,7 +462,6 @@ public class Enemy : MonoBehaviour
         // E) CHASE: Pure ranged, too far — close distance to get within firing range.
         else
         {
-            Debug.Log($"[{name}][Chasing] Fallback E — CHASE (pure ranged, out of range): closing in at {distanceToPlayer:F1}m");
             agent.isStopped = false;
             agent.stoppingDistance = enemyData.stoppingDistance;
             agent.SetDestination(player.transform.position);
@@ -463,7 +472,6 @@ public class Enemy : MonoBehaviour
 
     private void StartRepositioning()
     {
-        Debug.Log($"[{name}][Chasing] Starting reposition (strafe).");
         isRepositioning = true;
         repositionTimer = 0f;
         agent.isStopped = false;
@@ -494,7 +502,6 @@ public class Enemy : MonoBehaviour
 
     private void MaintainDistance(float distanceToPlayer, float preferredDistance)
     {
-        Debug.Log($"[{name}][Chasing] Maintaining distance — current={distanceToPlayer:F1}m, preferred={preferredDistance:F1}m");
         Vector3 retreatDirection = (transform.position - player.transform.position).normalized;
         Vector3 retreatTarget = transform.position + retreatDirection * (preferredDistance - distanceToPlayer);
         NavMeshHit hit;
@@ -513,7 +520,6 @@ public class Enemy : MonoBehaviour
         // Player came back in range — re-engage immediately.
         if (distanceToPlayer <= aggroRange)
         {
-            Debug.Log($"[{name}][Searching] → Chasing: player re-entered aggro range at {distanceToPlayer:F1}m");
             currentState = EnemyState.Chasing;
             return;
         }
@@ -521,7 +527,6 @@ public class Enemy : MonoBehaviour
         // Search timed out — give up.
         if (searchTimer >= SearchDuration)
         {
-            Debug.Log($"[{name}][Searching] Search timed out after {SearchDuration}s. Giving up.");
             AbandonSearch();
             return;
         }
@@ -533,14 +538,12 @@ public class Enemy : MonoBehaviour
 
             if (searchAttempts >= MaxSearchAttempts)
             {
-                Debug.Log($"[{name}][Searching] Max search attempts ({MaxSearchAttempts}) reached. Giving up.");
                 AbandonSearch();
                 return;
             }
 
             // Expanding radial search: each attempt checks further out.
             float searchRadius = searchAttempts * 5f;
-            Debug.Log($"[{name}][Searching] Attempt {searchAttempts}/{MaxSearchAttempts} — expanding search radius to {searchRadius:F1}m");
             Vector3 searchOffset = UnityEngine.Random.insideUnitSphere * searchRadius;
             searchOffset.y = 0f; // Keep search on the ground plane.
             Vector3 searchPoint = lastSeenPosition + searchOffset;
@@ -557,7 +560,6 @@ public class Enemy : MonoBehaviour
 
     private void AbandonSearch()
     {
-        Debug.Log($"[{name}][Searching] → Patrolling: search abandoned, resuming patrol.");
         currentState = EnemyState.Patrolling;
         lastSeenPosition = Vector3.zero;
         aggroRange = enemyData.aggroRange; // Reset heightened alertness from TakeDamage.
@@ -633,7 +635,6 @@ public class Enemy : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Player"))
         {
-            print(true);
             player = collision.gameObject;
         }
     }
@@ -644,16 +645,13 @@ public class Enemy : MonoBehaviour
         isDying = true;
         if (deathClip != null) AudioSource.PlayClipAtPoint(deathClip, transform.position);
 
-        Debug.Log($"[Enemy] {gameObject.name} died (XP drop: {XPDrop})");
-
         agent.enabled = false;
-        if (GetComponent<Collider>() != null)
+        if (_mainCollider != null)
         {
-            GetComponent<Collider>().enabled = false;
+            _mainCollider.enabled = false;
         }
 
-        EnemyDamageDealer[] allDealers = GetComponentsInChildren<EnemyDamageDealer>();
-        foreach (EnemyDamageDealer dealer in allDealers)
+        foreach (EnemyDamageDealer dealer in _cachedDealers)
         {
             dealer.enabled = false;
         }
@@ -677,8 +675,6 @@ public class Enemy : MonoBehaviour
         ShowHealthBar();
 
         aggroRange = enemyData.aggroRange * 2f;
-
-        Debug.Log($"[Enemy] {gameObject.name} took {damageAmount:F1} damage (Health: {previousHealth:F1} -> {health:F1})");
 
         if (health <= 0)
         {
@@ -820,7 +816,6 @@ public class Enemy : MonoBehaviour
                     Vector3 spawnPos = transform.position + Vector3.up * 0.5f;
                     GameObject card = Instantiate(GameManager.instance.abilityCardPickupPrefab, spawnPos, Quaternion.identity);
                     card.GetComponent<AbilityCardPickup>()?.Setup(enemyData.abilityDrop);
-                    Debug.Log($"[Loot] {gameObject.name} dropped card: {enemyData.abilityDrop.abilityName}");
                 }
             }
         }
@@ -844,7 +839,6 @@ public class Enemy : MonoBehaviour
             }
         }
 
-        Debug.LogWarning("Enemy '" + gameObject.name + "' specified death animation '" + enemyData.deathAnimationName + "' but it was not found in the Animator.");
         return 0.0f;
     }
 }

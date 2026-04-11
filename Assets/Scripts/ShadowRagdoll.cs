@@ -3,6 +3,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
 
+// Attached at runtime to enemy ragdolls after death.
+// Handles the hold-to-extract interaction: the player holds E up to 3 times,
+// each attempt has a random chance to succeed. On success the enemy is added
+// to ShadowArmy as a reserve shadow.
 public class ShadowRagdoll : MonoBehaviour
 {
     [Tooltip("World-space UI canvas prefab showing 'Arise (E)' prompt. Should have a TextMeshProUGUI child named 'Label'.")]
@@ -145,9 +149,6 @@ public class ShadowRagdoll : MonoBehaviour
         bool success = _enemyData != null
                     && _enemyData.canBeShadowExtracted
                     && UnityEngine.Random.value <= _enemyData.shadowExtractionChance;
-
-        Debug.Log($"[ShadowRagdoll] Extraction attempt on {(_enemyData != null ? _enemyData.name : "unknown")}. " +
-                  $"Success={success}. Attempts left={_attemptsRemaining}");
 
         if (success)
         {

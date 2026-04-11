@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// Hidden reward trigger - grants an ability when hit by a mana blast projectile.
+// Only fires once per object lifetime (_triggered guard prevents double grants).
 public class EasterEggAbilityReward : MonoBehaviour
 {
     [Tooltip("The ability the player receives when they hit this object with a mana blast.")]
@@ -22,7 +24,6 @@ public class EasterEggAbilityReward : MonoBehaviour
 
         if (rewardAbility == null)
         {
-            Debug.LogWarning("[EasterEgg] No reward ability assigned!", this);
             return;
         }
 
@@ -31,7 +32,6 @@ public class EasterEggAbilityReward : MonoBehaviour
 
         if (inventory == null || controller == null)
         {
-            Debug.LogWarning("[EasterEgg] Could not find PlayerAbilityInventory or AbilityController.");
             return;
         }
 
@@ -52,8 +52,6 @@ public class EasterEggAbilityReward : MonoBehaviour
         }
 
         inventory.EquipAbility(targetSlot, rewardAbility);
-
-        Debug.Log($"[EasterEgg] Secret found! Granted '{rewardAbility.abilityName}' to slot {targetSlot}.");
 
         if (rewardVFX != null)
             Instantiate(rewardVFX, transform.position, Quaternion.identity);

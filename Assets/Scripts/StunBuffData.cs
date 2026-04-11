@@ -1,6 +1,8 @@
 using UnityEngine;
 
 
+// Enchants the player's weapon to slow enemies on hit.
+// The slow is applied via SlowEffect, which delegates to Enemy.ApplySlowdown().
 [CreateAssetMenu(fileName = "StunBuffData", menuName = "Abilities/Stun Buff")]
 public class StunBuffData : AbilityData
 {
@@ -30,8 +32,6 @@ public class StunBuffData : AbilityData
         Transform weaponTransform = dd != null ? dd.transform : caster.transform;
 
         buff.Activate(buffDuration, slowAmount, slowEffectDuration, weaponVfxPrefab, weaponTransform);
-
-        Debug.Log($"[StunBuff] {caster.name} activated stun buff for {buffDuration}s ({slowAmount * 100f:F0}% slow, {slowEffectDuration}s per hit)");
 
         if (vfxPrefab != null)
             SpawnVFX(caster.transform.position, caster.transform.rotation);

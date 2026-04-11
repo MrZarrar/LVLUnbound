@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Keeps the player GameObject alive across scene loads.
+// Separate from GameManager so the player's components can be accessed
+// directly via PlayerPersistence.instance without coupling to game state.
 public class PlayerPersistence : MonoBehaviour
 {
     public static PlayerPersistence instance;

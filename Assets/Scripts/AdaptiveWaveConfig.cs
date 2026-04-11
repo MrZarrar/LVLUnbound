@@ -49,6 +49,9 @@ public class AdaptiveWaveTier
     public EnemyScaling scaling = EnemyScaling.Default;
 }
 
+// ScriptableObject that defines how adaptive waves are built.
+// counterPlayRatio controls how strongly enemies counter the player's build;
+// satisfactionRatio controls the proportion of easy fodder enemies added for pacing.
 [CreateAssetMenu(fileName = "AdaptiveWaveConfig", menuName = "Adaptive Wave Config")]
 public class AdaptiveWaveConfig : ScriptableObject
 {

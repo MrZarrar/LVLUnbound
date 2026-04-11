@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Manages up to four ability slots and their cooldown timers.
+// Works for both the player and enemies - enemies simply have no HealthSystem
+// so resource costs are skipped automatically.
 public class AbilityController : MonoBehaviour
 {
     [SerializeField] private AbilityData[] abilities;
@@ -52,13 +55,11 @@ public class AbilityController : MonoBehaviour
         {
             if (ability.manaCost > 0f && !_healthSystem.TryUseMana(ability.manaCost))
             {
-                Debug.Log($"[Ability] {gameObject.name} failed to use {ability.abilityName} - insufficient mana.");
                 return false;
             }
 
             if (ability.staminaCost > 0f && !_healthSystem.TryUseStamina(ability.staminaCost))
             {
-                Debug.Log($"[Ability] {gameObject.name} failed to use {ability.abilityName} - insufficient stamina.");
                 return false;
             }
         }
@@ -71,15 +72,6 @@ public class AbilityController : MonoBehaviour
         {
             _animator.SetTrigger(ability.animationTriggerName);
         }
-
-        // Log ability usage
-        string targetInfo = target != null ? $"on {target.name}" : "with no target";
-        string costInfo = "";
-        if (ability.manaCost > 0f || ability.staminaCost > 0f)
-        {
-            costInfo = $" (Mana: {ability.manaCost}, Stamina: {ability.staminaCost})";
-        }
-        Debug.Log($"[Ability] {gameObject.name} used {ability.abilityName} {targetInfo}{costInfo}");
 
         // Dispatch to the concrete AbilityData implementation (Strategy pattern).
         if (ability.castClip != null) AudioSource.PlayClipAtPoint(ability.castClip, transform.position);

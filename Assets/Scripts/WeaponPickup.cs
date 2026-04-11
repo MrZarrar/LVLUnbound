@@ -1,6 +1,8 @@
 using System.Collections;
 using UnityEngine;
 
+// World-space weapon pickup that bobs and rotates to draw attention.
+// Arcs from the chest spawn point to its landing position, then idles until collected.
 [RequireComponent(typeof(SphereCollider))]
 public class WeaponPickup : MonoBehaviour
 {

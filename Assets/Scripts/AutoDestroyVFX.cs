@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// Destroys the GameObject once its ParticleSystem has fully played out.
+// Added automatically by AbilityData.SpawnVFX() to any one-shot VFX that lacks it.
 [RequireComponent(typeof(ParticleSystem))]
 public class AutoDestroyVFX : MonoBehaviour
 {

@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+// HUD widget for a single ability hotbar slot.
+// The cooldown overlay uses a radial fill: fillAmount of 1 = on cooldown, 0 = ready.
 public class AbilityHUDSlot : MonoBehaviour
 {
     [Tooltip("Which hotbar slot this widget represents (0 = key 1, 3 = key 4).")]

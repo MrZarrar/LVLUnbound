@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 
+// Teleport ability - instantly moves the caster to a random point on a circle
+// around the target (or around themselves if no target). Always snaps to the NavMesh.
 [CreateAssetMenu(fileName = "FlashStepData", menuName = "Abilities/Flash Step")]
 public class FlashStepData : AbilityData
 {
@@ -39,7 +41,6 @@ public class FlashStepData : AbilityData
         NavMeshAgent agent = caster.GetComponent<NavMeshAgent>();
         if (agent == null)
         {
-            Debug.LogWarning($"[FlashStepData] {caster.name} has no NavMeshAgent. Targeted Flash Step aborted.");
             return;
         }
 
@@ -61,11 +62,6 @@ public class FlashStepData : AbilityData
             GameObject arrivalPrefab = landingVfxPrefab != null ? landingVfxPrefab : vfxPrefab;
             SpawnVFX(arrivalPrefab, hit.position, Quaternion.identity);
 
-            Debug.Log($"[FlashStep] {caster.name} teleported around {target.name} from {departurePosition} to {hit.position} (radius: {teleportRadius})");
-        }
-        else
-        {
-            Debug.LogWarning($"[FlashStepData] No valid NavMesh position near flash destination for {caster.name}.");
         }
     }
 
@@ -77,7 +73,6 @@ public class FlashStepData : AbilityData
         NavMeshHit hit;
         if (!NavMesh.SamplePosition(landingPoint, out hit, sampleRadius, NavMesh.AllAreas))
         {
-            Debug.LogWarning($"[FlashStepData] No valid NavMesh position near self flash destination for {caster.name}.");
             return;
         }
 
@@ -98,7 +93,6 @@ public class FlashStepData : AbilityData
         GameObject arrivalPrefab = landingVfxPrefab != null ? landingVfxPrefab : vfxPrefab;
         SpawnVFX(arrivalPrefab, hit.position, Quaternion.identity);
 
-        Debug.Log($"[FlashStep] {caster.name} self-cast teleported from {departurePosition} to {hit.position} (radius: {teleportRadius})");
     }
 
 

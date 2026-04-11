@@ -1,6 +1,9 @@
 using System.Collections;
 using UnityEngine;
 
+// Debug/easter egg XP source for testing higher-level dungeons.
+// First contact bursts the player to targetLevel; subsequent contacts give
+// continuous XP per second while standing in the trigger.
 public class XPPool : MonoBehaviour
 {
     [Header("Settings")]

@@ -2,6 +2,8 @@ using UnityEngine;
 using System.Collections.Generic;
 
 [RequireComponent(typeof(Collider))]
+// Trigger-based melee hitbox used by both enemies and shadow allies.
+// Target tag defaults to "Player" but can be switched to "Enemy" for summoned shadows.
 public class EnemyDamageDealer : MonoBehaviour
 {
     [Header("Audio")]
@@ -68,7 +70,6 @@ public class EnemyDamageDealer : MonoBehaviour
             if (other.TryGetComponent(out Enemy enemy))
             {
                 enemy.TakeDamage(weaponDamage);
-                Debug.Log($"Shadow dealt {weaponDamage} damage to {other.name}");
             }
             else if (other.TryGetComponent(out HealthSystem health))
             {
@@ -76,7 +77,6 @@ public class EnemyDamageDealer : MonoBehaviour
                 health.TakeDamage(weaponDamage);
                 health.HitVFX(hitPoint);
                 if (hitClip != null) AudioSource.PlayClipAtPoint(hitClip, hitPoint);
-                Debug.Log($"Enemy dealt {weaponDamage} damage to {other.name}");
             }
         }
     }

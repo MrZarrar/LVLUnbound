@@ -1,6 +1,9 @@
 using UnityEngine;
 
 
+// Abstract ScriptableObject that defines an ability using the Strategy pattern.
+// Each concrete subclass (DashStepData, FlashStepData, etc.) implements Execute()
+// with its own behaviour - AbilityController calls Execute() without knowing the type.
 public abstract class AbilityData : ScriptableObject
 {
     [Header("Ability Info")]

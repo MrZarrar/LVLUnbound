@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Toggles the player in and out of FlyingState.
+// Flight config values (speed, sounds, VFX) are passed to Character.SetFlightConfig()
+// each time flight is activated so they stay in sync with ScriptableObject fields.
 [CreateAssetMenu(fileName = "FlyAbilityData", menuName = "Abilities/Fly")]
 public class FlyAbilityData : AbilityData
 {

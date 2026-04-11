@@ -3,6 +3,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+// UI panel for managing the shadow army - shows reserve (undeployed) and active
+// (summoned) shadows as card grids. Select a reserve card and use the spinner
+// to choose how many to summon at once.
 public class ShadowSummonUI : MonoBehaviour
 {
     [Header("References")]

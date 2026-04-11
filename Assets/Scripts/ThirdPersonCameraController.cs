@@ -1,6 +1,8 @@
 using UnityEngine;
 using Unity.Cinemachine;
 
+// Adds scroll-wheel zoom to the Cinemachine orbital camera.
+// Zoom is smoothly lerped to targetZoom each frame to avoid snapping.
 public class ThirdPersonCameraController : MonoBehaviour
 {
     [Header("Zoom Settings")]

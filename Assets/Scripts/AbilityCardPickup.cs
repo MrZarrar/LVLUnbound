@@ -1,6 +1,8 @@
 using System.Collections;
 using UnityEngine;
 
+// World-space ability card pickup - applies the ability's icon to both sides of the card mesh
+// via MaterialPropertyBlock to avoid creating extra material instances.
 [RequireComponent(typeof(SphereCollider))]
 public class AbilityCardPickup : MonoBehaviour
 {

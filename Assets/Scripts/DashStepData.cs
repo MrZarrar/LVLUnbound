@@ -4,6 +4,10 @@ using UnityEngine.AI;
 using UnityEngine.InputSystem;
 
 
+// Dash ability - moves the caster rapidly in their input direction.
+// When used by the player (CharacterController), it drives transform.position
+// directly over dashDuration with an ease-out curve. When used by an enemy
+// (NavMeshAgent), it teleports the agent to just in front of the target.
 [CreateAssetMenu(fileName = "DashStepData", menuName = "Abilities/Dash Step")]
 public class DashStepData : AbilityData
 {
@@ -58,7 +62,6 @@ public class DashStepData : AbilityData
                 dashDestination = caster.transform.position + dashDir * (dashDistance * 0.5f);
                 if (!NavMesh.SamplePosition(dashDestination, out ccHit, sampleRadius, NavMesh.AllAreas))
                 {
-                    Debug.LogWarning($"[DashStepData] {caster.name}: no valid NavMesh point for player dash.");
                     return;
                 }
             }
@@ -70,14 +73,12 @@ public class DashStepData : AbilityData
 
         if (target == null)
         {
-            Debug.LogWarning($"[DashStepData] {caster.name}: target is null and no CharacterController found, dash aborted.");
             return;
         }
 
         NavMeshAgent agent = caster.GetComponent<NavMeshAgent>();
         if (agent == null)
         {
-            Debug.LogWarning($"[DashStepData] {caster.name}: no NavMeshAgent or CharacterController found, dash aborted.");
             return;
         }
 
@@ -88,7 +89,6 @@ public class DashStepData : AbilityData
         NavMeshHit hit;
         if (!NavMesh.SamplePosition(enemyDestination, out hit, sampleRadius, NavMesh.AllAreas))
         {
-            Debug.LogWarning($"[DashStepData] {caster.name}: no valid NavMesh point near enemy dash destination.");
             return;
         }
 
@@ -135,9 +135,6 @@ public class DashStepData : AbilityData
         if (dashDir.sqrMagnitude > 0.001f)
             caster.transform.rotation = Quaternion.LookRotation(dashDir.normalized);
 
-        float distance = Vector3.Distance(startPos, destination);
-        Debug.Log($"[DashStep] {caster.name} (player) dashing from {startPos} to {destination} (distance: {distance:F1})");
-
         float elapsed = 0f;
         while (elapsed < dashDuration)
         {
@@ -172,8 +169,6 @@ public class DashStepData : AbilityData
 
         Vector3 startPos = caster.transform.position;
         if (dashClip != null) AudioSource.PlayClipAtPoint(dashClip, startPos);
-        float distance = Vector3.Distance(startPos, destination);
-        Debug.Log($"[DashStep] {caster.name} (enemy) dashing from {startPos} to {destination} (distance: {distance:F1})");
 
         float elapsed = 0f;
 

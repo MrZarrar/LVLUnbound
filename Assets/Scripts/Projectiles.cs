@@ -1,6 +1,9 @@
 using UnityEngine;
 using System.Collections.Generic;
 
+// Generic projectile shared by the player's mana blast and all ranged enemies.
+// The caster calls Setup() to inject damage, target layer, and speed before the
+// first physics frame so the projectile never has an uninitialized tick.
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(Collider))]
 public class Projectiles : MonoBehaviour
@@ -79,7 +82,6 @@ public class Projectiles : MonoBehaviour
 
                 enemy.TakeDamage(damage);
                 enemy.HitVFX(transform.position);
-                Debug.LogError($"PROJECTILE HIT Enemy: {other.name}. Destroying.", other.gameObject);
             }
 
             else if (player != null)
@@ -89,14 +91,12 @@ public class Projectiles : MonoBehaviour
 
                 player.TakeDamage(damage);
                 player.HitVFX(transform.position);
-                Debug.LogError($"PROJECTILE HIT Player: {other.name}. Destroying.", other.gameObject);
             }
 
                 if (destroyOnHit) DestroyProjectile();
             }
             else if (!other.isTrigger && hitLayer != playerLayer && hitLayer != enemyLayer)
             {
-                Debug.LogError($"PROJECTILE HIT OBSTACLE: {other.name}. Destroying.", other.gameObject);
                 if (destroyOnHit) DestroyProjectile();
             }
         }

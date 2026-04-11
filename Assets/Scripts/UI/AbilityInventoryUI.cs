@@ -3,6 +3,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+// Renders the ability inventory panel - a grid of all abilities (owned and locked)
+// plus four active slot buttons. Click a card to select it, then click a slot to equip.
+// Clicking an occupied slot with nothing selected unequips it.
 public class AbilityInventoryUI : MonoBehaviour
 {
     [Header("References")]

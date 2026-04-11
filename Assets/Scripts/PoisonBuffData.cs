@@ -1,6 +1,9 @@
 using UnityEngine;
 
 
+// Coats the player's weapon with poison for a limited duration.
+// DPS is derived from the weapon's current total damage (67%) rather than a fixed value,
+// so it stays relevant as the player upgrades their weapon.
 [CreateAssetMenu(fileName = "PoisonBuffData", menuName = "Abilities/Poison Buff")]
 public class PoisonBuffData : AbilityData
 {
@@ -31,8 +34,6 @@ public class PoisonBuffData : AbilityData
         float dps = dd != null ? dd.GetTotalDamage() * 0.67f : poisonDamagePerSecond;
 
         buff.Activate(buffDuration, dps, poisonEffectDuration, weaponVfxPrefab, weaponTransform);
-
-        Debug.Log($"[PoisonBuff] {caster.name} activated poison buff for {buffDuration}s ({dps:F1} DPS [{(dd != null ? "67% of weapon" : "fallback")}], {poisonEffectDuration}s per hit)");
 
         // Activation burst VFX (one-shot).
         if (vfxPrefab != null)

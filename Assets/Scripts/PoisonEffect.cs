@@ -2,6 +2,9 @@ using System.Collections;
 using UnityEngine;
 
 
+// DoT component added to enemies on hit when the player has an active PoisonBuff.
+// Damage ticks every 0.5s for the configured duration, then self-destructs.
+// Re-applying while active resets the duration and DPS.
 public class PoisonEffect : MonoBehaviour
 {
     private const float TickInterval = 0.5f;
@@ -14,8 +17,6 @@ public class PoisonEffect : MonoBehaviour
     {
         _dps = damagePerSecond;
         _remainingDuration = duration;
-
-        Debug.Log($"[Poison] Poison effect applied to {gameObject.name} ({_dps} DPS for {duration}s)");
 
         if (_dotCoroutine == null)
             _dotCoroutine = StartCoroutine(DoTRoutine());
@@ -34,11 +35,9 @@ public class PoisonEffect : MonoBehaviour
             if (enemy != null)
             {
                 enemy.TakeDamage(tickDamage);
-                Debug.Log($"[Poison] {gameObject.name} took {tickDamage:F1} poison damage (remaining duration: {_remainingDuration:F2}s)");
             }
         }
 
-        Debug.Log($"[Poison] Poison effect ended on {gameObject.name}");
         _dotCoroutine = null;
         Destroy(this);
     }

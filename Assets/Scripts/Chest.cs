@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+// Interactable loot chest - opens on E press and launches items in a forward-facing arc.
+// Uses a HashSet to avoid duplicating the same weapon or ability in one drop.
 public class Chest : MonoBehaviour
 {
     [SerializeField] private ChestData chestData;

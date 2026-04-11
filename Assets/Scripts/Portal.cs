@@ -4,6 +4,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 
+// Scene transition trigger with level gating and contextual UI.
+// Portal info (name, recommended level) fades in when the player faces it within range.
+// Enforces a minimum level requirement and shows a popup if the player is too low.
 public class Portal : MonoBehaviour
 {
     public enum SpawnTargetType
@@ -136,7 +139,6 @@ public class Portal : MonoBehaviour
         {
 
             isPlayerInTrigger = true;
-            Debug.Log("PORTAL: Player entered portal.");
             if (!CanPlayerEnter(other))
             {
                 return;
@@ -155,7 +157,6 @@ public class Portal : MonoBehaviour
 
         if (stats.level < minimumLevel)
         {
-            Debug.Log("PORTAL: Player level too low to enter this portal.");
             if (levelTooLowClip != null) AudioSource.PlayClipAtPoint(levelTooLowClip, transform.position);
             if (levelTooLowPopup != null)
             {
@@ -193,9 +194,6 @@ public class Portal : MonoBehaviour
         }
 
         GameManager.instance.LoadScene(sceneToLoad, spawnType, targetPortalID, targetSpawnPointID);
-
-
-        Debug.Log("PORTAL: Loading scene: " + sceneToLoad);
     }
 
     public void StartCooldown(float duration = 10f)

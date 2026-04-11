@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+// Companion AI spawned from ShadowArmy.SummonShadows().
+// Targets the nearest enemy in the scene, chases and attacks using
+// the same stats as the original enemy it was extracted from.
 public class ShadowEnemy : MonoBehaviour
 {
     public float ManaPerSecond { get; private set; }
@@ -22,6 +25,11 @@ public class ShadowEnemy : MonoBehaviour
     private float _wanderTimer = 0f;
     private const float WanderInterval = 3f;
     private const float AggroRange = 50f;  // distance at which shadow notices enemies
+
+    private float _targetSearchTimer = 0f;
+    private const float TargetSearchInterval = 0.3f;
+
+    private Collider[] _cachedColliders;
 
     public void Setup(EnemyData data, ShadowArmy army, float manaPerSecond)
     {
@@ -43,6 +51,8 @@ public class ShadowEnemy : MonoBehaviour
             _agent.stoppingDistance = data.stoppingDistance;
         }
 
+        _cachedColliders = GetComponentsInChildren<Collider>();
+
         EnemyDamageDealer[] dealers = GetComponentsInChildren<EnemyDamageDealer>();
         foreach (EnemyDamageDealer dealer in dealers)
         {
@@ -61,7 +71,12 @@ public class ShadowEnemy : MonoBehaviour
         _meleeTimer += Time.deltaTime;
         _rangedTimer += Time.deltaTime;
 
-        _target = FindNearestEnemy();
+        _targetSearchTimer += Time.deltaTime;
+        if (_targetSearchTimer >= TargetSearchInterval)
+        {
+            _targetSearchTimer = 0f;
+            _target = FindNearestEnemy();
+        }
 
         if (_target != null)
             ChaseAndAttack();
@@ -130,7 +145,7 @@ public class ShadowEnemy : MonoBehaviour
         if (proj != null)
         {
             int enemyLayer = LayerMask.NameToLayer("Enemy");
-            proj.Setup(EnemyData.rangedWeaponDamage, enemyLayer, GetComponentsInChildren<Collider>(), EnemyData.projectileSpeed);
+            proj.Setup(EnemyData.rangedWeaponDamage, enemyLayer, _cachedColliders, EnemyData.projectileSpeed);
         }
     }
 
@@ -162,17 +177,19 @@ public class ShadowEnemy : MonoBehaviour
 
     private GameObject FindNearestEnemy()
     {
-        GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
         GameObject nearest = null;
-        float nearestDist = float.MaxValue;
+        float nearestSqrDist = AggroRange * AggroRange;
 
-        foreach (GameObject e in enemies)
+        var enemies = Enemy.AllEnemies;
+        for (int i = 0; i < enemies.Count; i++)
         {
-            float d = Vector3.Distance(transform.position, e.transform.position);
-            if (d < nearestDist && d <= AggroRange)
+            Enemy e = enemies[i];
+            if (e == null) continue;
+            float sqrDist = (transform.position - e.transform.position).sqrMagnitude;
+            if (sqrDist < nearestSqrDist)
             {
-                nearestDist = d;
-                nearest = e;
+                nearestSqrDist = sqrDist;
+                nearest = e.gameObject;
             }
         }
         return nearest;

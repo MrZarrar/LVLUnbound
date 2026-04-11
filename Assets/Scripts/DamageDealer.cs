@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Collider))]
+// Trigger-based melee hitbox on the player's weapon.
+// The hitbox is disabled by default and only enabled during the active swing window
+// via animation events calling StartDealDamage / EndDealDamage.
 public class DamageDealer : MonoBehaviour
 {
     private WeaponData weaponData;
@@ -53,8 +56,6 @@ public class DamageDealer : MonoBehaviour
                 enemy.HitVFX(hitPoint);
                 AudioManager.Instance?.PlaySwordHit(hitPoint);
 
-                string damageLog = $"[Damage] {GetComponentInParent<Transform>().name} dealt {totalDamage} damage to {other.name}";
-
                 // Apply poison DoT if the player has an active PoisonBuff.
                 PoisonBuff poisonBuff = GetComponentInParent<PoisonBuff>();
                 if (poisonBuff != null && poisonBuff.IsActive)
@@ -62,9 +63,6 @@ public class DamageDealer : MonoBehaviour
                     PoisonEffect effect = other.GetComponent<PoisonEffect>()
                                       ?? other.gameObject.AddComponent<PoisonEffect>();
                     effect.Apply(poisonBuff.DamagePerSecond, poisonBuff.EffectDuration);
-
-                    float totalPoisonDamage = poisonBuff.DamagePerSecond * poisonBuff.EffectDuration;
-                    damageLog += $" + Poison Buff ({poisonBuff.DamagePerSecond} DPS for {poisonBuff.EffectDuration}s = {totalPoisonDamage:F1} total poison damage)";
                 }
 
                 // Apply movement slow if the player has an active StunBuff.
@@ -74,11 +72,8 @@ public class DamageDealer : MonoBehaviour
                     SlowEffect slow = other.GetComponent<SlowEffect>()
                                    ?? other.gameObject.AddComponent<SlowEffect>();
                     slow.Apply(stunBuff.SlowAmount, stunBuff.EffectDuration);
-
-                    damageLog += $" + Stun Buff ({stunBuff.SlowAmount * 100f:F0}% slow for {stunBuff.EffectDuration}s)";
                 }
 
-                Debug.Log(damageLog);
             }
         }
     }
@@ -101,7 +96,6 @@ public class DamageDealer : MonoBehaviour
             totalDamage = baseWeaponDamage + strengthBonus;
         }
 
-        Debug.Log($"DamageDealer total damage updated to {totalDamage}");
     }
 
     public float GetBaseSwingSpeed()

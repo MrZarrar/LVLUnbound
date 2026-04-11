@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Snapshot of the player's stat distribution, computed once per wave.
+// Only invested points (above the base value of 10) count toward a build weight,
+// so a brand new player is always treated as balanced.
 public class BuildProfile
 {
     public float StrengthWeight { get; private set; }
@@ -14,6 +17,7 @@ public class BuildProfile
     public bool IsBalanced { get; private set; }
 
     private const int BASE_STAT = 10;
+    // A stat is "dominant" when it accounts for 35%+ of all invested points.
     private const float DOMINANCE_THRESHOLD = 0.35f;
 
     public BuildProfile(int strength, int agility, int intelligence, int vitality)

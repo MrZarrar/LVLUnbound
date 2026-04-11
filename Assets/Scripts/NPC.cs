@@ -1,6 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+// Handles NPC interaction - shows a prompt when the player is in range and
+// opens the dialogue system on E press. Drives NPC animations via events
+// from GameManager so the NPC reacts to which node is being shown.
 public class NPC : MonoBehaviour
 {
     [SerializeField] private string npcName = "Villager";

@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// Instantiates the physical weapon model in either the hand or sheath slot.
+// Responds to PlayerWeaponInventory.OnWeaponEquipped to swap models at runtime.
 public class EquipmentSystem : MonoBehaviour
 {
     [SerializeField] GameObject weaponHolder;

@@ -2,8 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
-using System.Linq;
 
+// Drives the dungeon encounter loop - spawns waves sequentially, then a boss.
+// Supports both static Wave[] configs and adaptive configs (WaveComposer).
+// Wave progression is event-driven via Enemy.OnEnemyDied rather than polling.
 public class WaveSpawner : MonoBehaviour
 {
     [Header("Wave Config")]
@@ -85,7 +87,6 @@ public class WaveSpawner : MonoBehaviour
         else
         {
             Debug.LogError("WaveSpawner could not find GameManager! UI will not work.");
-
             return;
         }
 
@@ -117,7 +118,6 @@ public class WaveSpawner : MonoBehaviour
             }
             else if (bossHasSpawned)
             {
-                Debug.Log("All waves and boss cleared!");
             }
             return;
         }
@@ -185,21 +185,10 @@ public class WaveSpawner : MonoBehaviour
 
     private void LogWaveComposition(BuildProfile profile, List<EnemyData> enemies)
     {
-        string buildInfo = $"Build: STR={profile.StrengthWeight:F2} AGI={profile.AgilityWeight:F2} INT={profile.IntelligenceWeight:F2} VIT={profile.VitalityWeight:F2}";
-        string flags = "";
-        if (profile.IsMeleeFocused) flags += "Melee ";
-        if (profile.IsCasterFocused) flags += "Caster ";
-        if (profile.IsAgilityFocused) flags += "Agility ";
-        if (profile.IsTankFocused) flags += "Tank ";
-        if (profile.IsBalanced) flags += "Balanced";
-
-        string enemyNames = string.Join(", ", enemies.Select(e => e.name));
-        Debug.Log($"[AdaptiveWave] {buildInfo} [{flags.Trim()}] | Spawning: {enemyNames}");
     }
 
     void SpawnBoss()
     {
-        Debug.Log("Spawning BOSS!");
         bossHasSpawned = true;
         AudioManager.Instance?.PlaySFX(bossSpawnClip);
         AudioManager.Instance?.PlayBossMusic();
@@ -240,7 +229,6 @@ public class WaveSpawner : MonoBehaviour
 
             Transform spawnPoint = spawnPoints[Random.Range(0, spawnPoints.Length)];
             Instantiate(minionPrefab, spawnPoint.position, spawnPoint.rotation);
-            Debug.Log("Spawning minion!");
         }
     }
 
@@ -253,7 +241,6 @@ public class WaveSpawner : MonoBehaviour
         {
             if (bossHasSpawned)
             {
-                Debug.Log("BOSS DEFEATED! YOU WIN!");
                 AudioManager.Instance?.PlaySFX(bossDefeatedClip);
 
                 // Show win message

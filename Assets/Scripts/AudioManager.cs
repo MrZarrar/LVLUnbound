@@ -1,6 +1,9 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// Singleton audio controller that persists across scenes.
+// Handles BGM (one track per scene), ambient, and SFX sources separately
+// so volume can be tuned independently.
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance;

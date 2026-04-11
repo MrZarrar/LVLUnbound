@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 
+// Root save container serialized to JSON and stored via SaveManager.
+// Each sub-object maps 1:1 to a player component so loading can be split per-system.
 [System.Serializable]
 public class MasterSaveData
 {
