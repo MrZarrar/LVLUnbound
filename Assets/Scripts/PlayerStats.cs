@@ -26,6 +26,9 @@ public class PlayerStatData
     public int unspentPoints;
 }
 
+// Owns the four primary stats (STR, AGI, INT, VIT) and drives derived values.
+// Stat increases come from spending unspent points earned on level up.
+// Formulas: Max HP = VIT * 15, Max Mana = INT * 10, Max Stamina = AGI * 10.
 public class PlayerStats : MonoBehaviour
 
 
@@ -106,12 +109,6 @@ public class PlayerStats : MonoBehaviour
         };
     }
 
-    public void SaveStats(GameManager gm)
-    {
-        gm.StoreSavedStats(GetStatData());
-        Debug.Log("PLAYER STATS SAVED.");
-    }
-
     public void LoadStats(PlayerStatData data)
     {
         this.level         = data.level;
@@ -128,8 +125,6 @@ public class PlayerStats : MonoBehaviour
 
         if (xpBar != null)
             xpBar.SetLevel(this.level, this.currentXP, this.xpToNextLevel);
-
-        Debug.Log("PLAYER STATS LOADED.");
     }
 
     private void EnforceMinimumStats()
@@ -183,6 +178,7 @@ public class PlayerStats : MonoBehaviour
             GameObject UpVFX = Instantiate(levelUpVFX, transform.position, Quaternion.identity);
         }
         currentXP -= xpToNextLevel;
+        // XP threshold scales by 20% per level to keep progression feeling earned.
         xpToNextLevel = (int)(xpToNextLevel * 1.2f);
 
         unspentPoints += 1;
@@ -241,19 +237,12 @@ public class PlayerStats : MonoBehaviour
 
     private void IncreaseStat(Stat statToIncrease)
     {
-        Debug.Log($"[STATS DEBUG] Attempting to increase {statToIncrease.name}. Points available: {unspentPoints}");
-
         if (unspentPoints > 0)
         {
-            Debug.Log($"[STATS] Increasing {statToIncrease.name}. New Value: {statToIncrease.GetValue() + 1}");
             unspentPoints--;
             statToIncrease.baseValue++;
-            UpdateAllStats(refillVitals: false); // Don't refill health/mana when increasing stats
-            UpdateStatUI();   
-        }
-        else
-        {
-            Debug.LogWarning("[STATS DEBUG] Cannot spend point: Unspent points is 0.");
+            UpdateAllStats(refillVitals: false);
+            UpdateStatUI();
         }
     }
 
@@ -315,7 +304,7 @@ public class PlayerStats : MonoBehaviour
         // Update Swing Speed
         if (animator != null)
         {
-            float agilityBonus = agility.GetValue() * 0.005f;
+            float agilityBonus = agility.GetValue() * 0.01f;
             float totalSwingSpeed = playerWeapon.GetBaseSwingSpeed() + agilityBonus;
             animator.SetFloat("AttackSpeed", totalSwingSpeed);
         }
@@ -329,6 +318,9 @@ public class PlayerStats : MonoBehaviour
 
     public void CastManaBlast()
     {
+        // Clear the casting gate so the next shot can be queued once this one fires
+        if (character != null) character.isCasting = false;
+
         if (manaBlastPrefab == null)
         {
             Debug.LogError("Mana Blast Prefab is not set in PlayerStats!");
@@ -337,7 +329,6 @@ public class PlayerStats : MonoBehaviour
 
         if (!healthSystem.TryUseMana(manaCost))
         {
-            Debug.Log("Not enough mana to cast!");
             return;
         }
 

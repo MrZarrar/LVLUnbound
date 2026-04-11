@@ -2,6 +2,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
 using System.Collections.Generic;
+// Central player component - owns the FSM and routes input to the active state.
+// Heavy lifting (movement math, stamina) lives in individual states; this class
+// only bootstraps them and provides shared data they all need to read.
 public class Character : MonoBehaviour
 {
     // Cached ability components — resolved in Start().
@@ -84,6 +87,7 @@ public class Character : MonoBehaviour
     public FlyLandingState flyLanding;
 
     [HideInInspector] public bool isFlying;
+    [HideInInspector] public bool isCasting;
 
     [HideInInspector]
     public State previousMovementState;
@@ -96,6 +100,12 @@ public class Character : MonoBehaviour
     public Vector3 normalColliderCenter;
     [HideInInspector]
     public CharacterController controller;
+
+    public void MoveController(Vector3 motion)
+    {
+        if (controller.enabled)
+            controller.Move(motion);
+    }
     [HideInInspector]
     public PlayerInput playerInput;
     [HideInInspector]
@@ -184,8 +194,9 @@ public class Character : MonoBehaviour
         if (ability3Action.triggered) abilityController.UseAbility(2, null);
         if (ability4Action.triggered) abilityController.UseAbility(3, null);
 
-        if (rangedAttackAction.triggered)
+        if (rangedAttackAction.triggered && !isCasting)
         {
+            isCasting = true;
             string castTrigger = (movementSM.currentState == combatting) ? "cast" : "cast1";
             animator.SetTrigger(castTrigger);
         }
@@ -316,6 +327,13 @@ public class Character : MonoBehaviour
         flightLoopClip = loopClip;
         sonicBoomClip = boomClip;
         flyLandClip = landClip;
+    }
+
+    public void ResetCast()
+    {
+        isCasting = false;
+        animator.ResetTrigger("cast");
+        animator.ResetTrigger("cast1");
     }
 
     public void ExitFlight()
