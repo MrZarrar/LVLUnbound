@@ -1,9 +1,14 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
+// Builds adaptive enemy lists based on the player's current build profile.
+// Enemies are weighted toward roles that counter the player's dominant stat,
+// with a small "satisfaction" bias toward weaker fodder enemies for pacing.
 public static class WaveComposer
 {
+    private static readonly List<AdaptiveEnemyEntry> _availableBuffer = new List<AdaptiveEnemyEntry>(32);
+    private static readonly List<AdaptiveEnemyEntry> _candidatesBuffer = new List<AdaptiveEnemyEntry>(32);
+
     public static List<EnemyData> ComposeWave(
         BuildProfile profile,
         AdaptiveWaveConfig config,
@@ -14,21 +19,29 @@ public static class WaveComposer
         Dictionary<EnemyRole, float> roleWeights = CalculateRoleWeights(
             profile, config.counterPlayRatio, config.satisfactionRatio);
 
-        List<AdaptiveEnemyEntry> available = config.enemyPool
-            .Where(e => e.difficultyTier <= tier.maxDifficultyTier)
-            .ToList();
+        _availableBuffer.Clear();
+        for (int i = 0; i < config.enemyPool.Length; i++)
+        {
+            if (config.enemyPool[i].difficultyTier <= tier.maxDifficultyTier)
+                _availableBuffer.Add(config.enemyPool[i]);
+        }
 
         List<EnemyData> result = new List<EnemyData>();
 
         for (int i = 0; i < tier.spawnCount; i++)
         {
             EnemyRole selectedRole = WeightedRandomRole(roleWeights);
-            List<AdaptiveEnemyEntry> candidates = available
-                .Where(e => e.role == selectedRole)
-                .ToList();
 
-            if (candidates.Count == 0)
-                candidates = available;
+            _candidatesBuffer.Clear();
+            for (int j = 0; j < _availableBuffer.Count; j++)
+            {
+                if (_availableBuffer[j].role == selectedRole)
+                    _candidatesBuffer.Add(_availableBuffer[j]);
+            }
+
+            List<AdaptiveEnemyEntry> candidates = _candidatesBuffer.Count > 0
+                ? _candidatesBuffer
+                : _availableBuffer;
 
             EnemyData picked = SelectByStatFitness(candidates, selectedRole, profile);
             result.Add(picked);
@@ -43,7 +56,7 @@ public static class WaveComposer
         if (candidates.Count == 1) return candidates[0].enemyData;
 
         // Score each candidate by how well its stats fit the role's purpose.
-        // Higher score = more likely to be picked. Uses weighted random 
+        // Higher score = more likely to be picked. Uses weighted random
         // not deterministic, rather  biased toward better fits.
         float[] scores = new float[candidates.Count];
 
@@ -155,8 +168,14 @@ public static class WaveComposer
             weights[EnemyRole.Fodder] += satRatio * profile.VitalityWeight;
         }
 
-        float total = weights.Values.Sum();
-        foreach (var key in weights.Keys.ToList())
+        float total = 0f;
+        foreach (var kvp in weights) total += kvp.Value;
+
+        var keys = new EnemyRole[] {
+            EnemyRole.MeleeRusher, EnemyRole.MeleeTank,
+            EnemyRole.RangedKiter, EnemyRole.Hybrid, EnemyRole.Fodder
+        };
+        foreach (var key in keys)
             weights[key] /= total;
 
         return weights;
@@ -167,12 +186,14 @@ public static class WaveComposer
         float roll = Random.value;
         float cumulative = 0f;
 
+        EnemyRole last = EnemyRole.Fodder;
         foreach (var kvp in weights)
         {
             cumulative += kvp.Value;
+            last = kvp.Key;
             if (roll <= cumulative) return kvp.Key;
         }
 
-        return weights.Keys.Last();
+        return last;
     }
 }
