@@ -253,6 +253,24 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""FlyAscend"",
+                    ""type"": ""Button"",
+                    ""id"": ""548138a6-73d1-4c0f-b3a9-f743cdb4de1e"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""FlyDescend"",
+                    ""type"": ""Button"",
+                    ""id"": ""73e593a8-987e-4b59-812f-d0350e949a59"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -726,6 +744,28 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": "";Keyboard&Mouse"",
                     ""action"": ""ToggleInventory"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""71fc8ead-bc40-40bd-b7d6-dc46bcfa6316"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""FlyAscend"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8c8360a0-b477-4aac-9ea2-bf09aac3383c"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""FlyDescend"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -1359,6 +1399,8 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_Ability3 = m_Player.FindAction("Ability3", throwIfNotFound: true);
         m_Player_Ability4 = m_Player.FindAction("Ability4", throwIfNotFound: true);
         m_Player_ToggleInventory = m_Player.FindAction("ToggleInventory", throwIfNotFound: true);
+        m_Player_FlyAscend = m_Player.FindAction("FlyAscend", throwIfNotFound: true);
+        m_Player_FlyDescend = m_Player.FindAction("FlyDescend", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1474,6 +1516,8 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Ability3;
     private readonly InputAction m_Player_Ability4;
     private readonly InputAction m_Player_ToggleInventory;
+    private readonly InputAction m_Player_FlyAscend;
+    private readonly InputAction m_Player_FlyDescend;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1558,6 +1602,14 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @ToggleInventory => m_Wrapper.m_Player_ToggleInventory;
         /// <summary>
+        /// Provides access to the underlying input action "Player/FlyAscend".
+        /// </summary>
+        public InputAction @FlyAscend => m_Wrapper.m_Player_FlyAscend;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/FlyDescend".
+        /// </summary>
+        public InputAction @FlyDescend => m_Wrapper.m_Player_FlyDescend;
+        /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
         public InputActionMap Get() { return m_Wrapper.m_Player; }
@@ -1637,6 +1689,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @ToggleInventory.started += instance.OnToggleInventory;
             @ToggleInventory.performed += instance.OnToggleInventory;
             @ToggleInventory.canceled += instance.OnToggleInventory;
+            @FlyAscend.started += instance.OnFlyAscend;
+            @FlyAscend.performed += instance.OnFlyAscend;
+            @FlyAscend.canceled += instance.OnFlyAscend;
+            @FlyDescend.started += instance.OnFlyDescend;
+            @FlyDescend.performed += instance.OnFlyDescend;
+            @FlyDescend.canceled += instance.OnFlyDescend;
         }
 
         /// <summary>
@@ -1702,6 +1760,12 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @ToggleInventory.started -= instance.OnToggleInventory;
             @ToggleInventory.performed -= instance.OnToggleInventory;
             @ToggleInventory.canceled -= instance.OnToggleInventory;
+            @FlyAscend.started -= instance.OnFlyAscend;
+            @FlyAscend.performed -= instance.OnFlyAscend;
+            @FlyAscend.canceled -= instance.OnFlyAscend;
+            @FlyDescend.started -= instance.OnFlyDescend;
+            @FlyDescend.performed -= instance.OnFlyDescend;
+            @FlyDescend.canceled -= instance.OnFlyDescend;
         }
 
         /// <summary>
@@ -2224,6 +2288,20 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnToggleInventory(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "FlyAscend" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnFlyAscend(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "FlyDescend" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnFlyDescend(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.
