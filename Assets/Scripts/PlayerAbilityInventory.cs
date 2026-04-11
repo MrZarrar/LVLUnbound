@@ -9,6 +9,9 @@ public class PlayerInventoryData
     public string[] equippedSlotNames = new string[4];
 }
 
+// Tracks which abilities the player owns and which are equipped in the four slots.
+// Abilities can be unlocked by stat thresholds (CheckStatUnlocks) or by picking
+// up ability cards dropped by enemies.
 public class PlayerAbilityInventory : MonoBehaviour
 {
     [Tooltip("Every ability that can appear in the game. Used for name-based save/load lookup.")]
@@ -54,7 +57,6 @@ public class PlayerAbilityInventory : MonoBehaviour
         ownedAbilities.Add(ability);
         OnInventoryChanged?.Invoke();
         OnNewAbilityAcquired?.Invoke();
-        Debug.Log($"[Inventory] Acquired: {ability.abilityName}");
         return true;
     }
 
@@ -63,7 +65,6 @@ public class PlayerAbilityInventory : MonoBehaviour
         if (slot < 0 || slot > 3) return;
         if (ability != null && !ownedAbilities.Contains(ability))
         {
-            Debug.LogWarning($"[Inventory] Cannot equip {ability.abilityName} — not owned.");
             return;
         }
 
@@ -94,7 +95,6 @@ public class PlayerAbilityInventory : MonoBehaviour
             if (currentStatValue >= ability.requiredStatLevel)
             {
                 AcquireAbility(ability);
-                Debug.Log($"[Inventory] Stat unlock: {ability.abilityName} (required {ability.requiredStatName} {ability.requiredStatLevel})");
             }
         }
     }
@@ -144,6 +144,18 @@ public class PlayerAbilityInventory : MonoBehaviour
                 abilityController.SetAbility(i, slotAbility);
         }
 
+        OnInventoryChanged?.Invoke();
+    }
+
+    public void ResetToDefaults()
+    {
+        ownedAbilities.Clear();
+        if (abilityController != null)
+            for (int i = 0; i < 4; i++)
+                abilityController.SetAbility(i, null);
+        if (startingAbilities != null)
+            foreach (AbilityData ability in startingAbilities)
+                if (ability != null) AcquireAbility(ability);
         OnInventoryChanged?.Invoke();
     }
 
