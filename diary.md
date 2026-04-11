@@ -200,5 +200,134 @@
 - Added a stats UI
 - Levelling up now gives points instead of an overall stat boost, allows for more dynamic gameplay 
 
+--- 
 
+
+### 📅 20/01/26 - 25/02/26
+
+- Researching Machine learning implementations in unity
+- Learning the ML Agents framework
+- Found out inital plan of using supervised learning is incompatible with ML agents
+- Aim to use 'Reinforcement Learning'
+- Supervised learning is static while Reinforcement learning is dynamic
+
+---
+
+### 📅 10/03/26
+- Fixed keybinds and project settings to make sure everything is properly linked and layers are set up correctly
+- Added portal dynamic UI elements and boards so they show relevant info instead of being static
+- Started implementing abilities properly - added a scriptable data class and an ability controller
+- Added Dash Step and Flash Step abilities - flash step is a short range teleport and dash step is a directional burst
+- Added special attack logic to the enemy AI, redid fallback and evaluation system for best attacks
+- Added the ability system to enemies too so they can use special attacks
+
+---
+
+### 📅 12/03/26
+- Added Ability Unlocks tied to stats - certain abilities only unlock once you hit stat thresholds
+- Player FSM now handles ability usage and transitions
+- Added Poison and Stun buff abilities that attach to the weapon - works for both player and enemies
+- Added Ability loot drop so enemies can drop abilities on death
+- Updated AI to factor in abilities
+- Added ability inventory so the player can equip and manage their abilities
+- Added an Ability HUD to show which abilities are currently equipped
+- Added an inventory screen showing both locked and unlocked abilities
+- Abilities now show a tooltip with their description when hovering over the card in the inventory
+- Added ability usage logging
+- Closed the stats menu and inventory at the same time - previously both could be open which looked broken
+
+---
+
+### 📅 13/03/26
+- Added the Shadow Army system - player can now extract shadows from dead enemies to summon as soldiers
+- Shadow soldiers reuse enemy logic but target other enemies instead of the player or other shadows
+- Added shadow extraction settings to enemies, ragdoll rises slightly and arise animation plays at the start of extraction
+- Added Shadow Summon UI with tooltip and a shadow army panel to the game manager UI system
+- Added Loot drop for enemies dropping abilities and committed all meta files
+- Added a combo window so you can swing again 50% into the previous animation instead of waiting for it to fully finish - makes combat feel way more fluid
+- Added shift lock during combat and attacking state so melee fights feel more natural
+
+---
+
+### 📅 14/03/26
+- Added Stagger Interval to enemies so they can fight back whilst taking damage - makes melee fights more back and forth instead of just stunlocking them
+
+---
+
+### 📅 15/03/26
+- Added Chests that drop abilities and weapons
+- Added a Chest Data scriptable object to configure different chest types in the editor
+- Added weapon drop for loot so enemies can drop weapons too
+- Added a launching effect when items pop out of a chest
+
+---
+
+### 📅 16/03/26 - 17/03/26
+- Added weapon inventory screen and a tab controller for the inventory menu to switch between abilities and weapons
+- Added Slash VFX for enemy weapons so their swings have a visual
+- Added weapon UI and tooltip
+- Made changing weapons in the inventory aware of whether the current weapon is sheathed or in hand
+- Moved serialisable fields to weapon data exclusively for cleaner separation
+- Fixed broken crouch and heal state returns
+- Fixed continuous shadow extraction glitch where it would keep extracting
+- Fixed shadow UI not showing soldier icons correctly
+- Shadow soldiers now correctly update the enemy damage dealer to check for enemy tag and auto release when mana reaches 0
+- Disabled camera zoom when UI menus are open and locked zoom in general
+- Fixed a player bug and merged the fixing branch back to main
+
+---
+
+### 📅 22/03/26
+- Completely overhauled the UI, removed redundant scripts and refactored
+- Added a main menu screen
+- Implemented a save system for WebGL launch
+- Added saving and loading for all persistent game elements
+- Added audio across the board - this was a big session
+- Central persistent Audio Manager to manage all in game audio
+- Added audio to abilities, player interactions, attacks, dash and flash step, enemies, knockback, enemy damage dealers, flash step teleportation, player movement, UI menus, level up SFX, health system SFX and general game logic SFX
+- Switched to WebGL for easier publishing
+
+---
+
+### 📅 28/03/26
+- Fixed weapon stacking bug when switching weapons
+- Switched to a crouch bool instead of toggle to fix a crouch animation glitch that was happening
+- Changed initial XP to level up to 10
+- Added NPC script handling animations and dialogues
+- Added a dialogue tree that can be set in the editor
+- Simple tab controller for the main menu help screen
+- Added a Dialogue HUD screen management system
+- Added Stamina exhaustion so sprint spamming is no longer possible when stamina is depleted
+
+---
+
+### 📅 01/04/26
+- Started working on a flight ability as part of the easter egg system
+- Added flight ability data
+- Added an Easter Egg object that awards a selected ability when hit by a projectile
+- Disabled interactions whilst flying so it doesnt conflict with other states
+- Added flight speed and agility stat scaling
+- Added flight states to the FSM
+- Added barrel rolls and configured flight in the player script
+
+---
+
+### 📅 02/04/26
+- Built a player profile based on stats distribution to inform adaptive scaling
+- Set up adaptive wave spawning logic and inspector configuration
+- Enemy adaptive scaling upon spawning - enemies now scale based on player profile and wave tier
+- Updated damage dealer to account for enemy scaling
+- Doubled healing rate - was too slow before
+
+---
+
+### 📅 03/04/26
+- Fixed combat state transitions - sheath sword before flying so the FSM doesnt get confused
+- Allowed re-enabling fly after cancelling to avoid getting stuck
+
+---
+
+### 📅 05/04/26
+- Added an XP Pool as part of the easter egg system to level up to a desired level - useful for testing higher level dungeons
+- Updated stats tests and updated tests to account for stamina exhaustion
 
