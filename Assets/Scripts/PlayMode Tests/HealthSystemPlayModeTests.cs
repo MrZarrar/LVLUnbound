@@ -53,6 +53,41 @@ public class HealthSystemPlayModeTests
         Assert.AreEqual(15f, GetField<float>("currentMana"));
     }
 
+    [UnityTest]
+    public IEnumerator RegenerateStamina_IncreasesCurrentStamina()
+    {
+        _healthSystem.InitializeVitals(100f, 50f, 40f, refillVitals: true);
+        _healthSystem.TryUseStamina(10f);
+
+        _healthSystem.RegenerateStamina(5f);
+        yield return null;
+
+        Assert.AreEqual(35f, GetField<float>("currentStamina"), 0.001f);
+    }
+
+    [UnityTest]
+    public IEnumerator RegenerateHealth_IncreasesCurrentHealth()
+    {
+        _healthSystem.InitializeVitals(100f, 50f, 40f, refillVitals: true);
+        SetField("currentHealth", 60f);
+
+        _healthSystem.RegenerateHealth(20f);
+        yield return null;
+
+        Assert.AreEqual(80f, GetField<float>("currentHealth"), 0.001f);
+    }
+
+    [UnityTest]
+    public IEnumerator IsStaminaExhausted_SetTrue_AfterDepletion()
+    {
+        _healthSystem.InitializeVitals(100f, 50f, 5f, refillVitals: true);
+
+        _healthSystem.TryUseStamina(10f);
+        yield return null;
+
+        Assert.IsTrue(_healthSystem.IsStaminaExhausted());
+    }
+
     private T GetField<T>(string field)
     {
         return (T)typeof(HealthSystem).GetField(field, Flags)!.GetValue(_healthSystem);
