@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+// Manages the player's shadow extraction and summoning system.
+// Shadows drained from killed enemies are stored as ShadowRecords (reserve)
+// then spawned as ShadowEnemy instances (active). Active shadows cost mana per second.
 public class ShadowArmy : MonoBehaviour
 {
     [Header("Audio")]
@@ -58,7 +61,6 @@ public class ShadowArmy : MonoBehaviour
             reserveShadows.Add(new ShadowRecord { enemyData = enemyData, count = 1 });
 
         OnArmyChanged?.Invoke();
-        Debug.Log($"[ShadowArmy] Added {enemyData.name} to reserve. Total: {GetReserveCount(enemyData)}");
     }
 
     public void SummonShadows(ShadowRecord record, int count)
@@ -149,16 +151,38 @@ public class ShadowArmy : MonoBehaviour
 
     public ShadowArmySaveData SaveArmy()
     {
-        ShadowArmySaveData data = new ShadowArmySaveData();
+        // Remove destroyed references first
+        for (int i = activeShadows.Count - 1; i >= 0; i--)
+            if (activeShadows[i] == null) activeShadows.RemoveAt(i);
+
+        // Merge reserve + active shadows by enemy name
+        var merged = new System.Collections.Generic.Dictionary<string, int>();
         foreach (ShadowRecord r in reserveShadows)
-        {
             if (r.enemyData != null)
-            {
-                data.reserveShadowNames.Add(r.enemyData.name);
-                data.reserveShadowCounts.Add(r.count);
-            }
+                merged[r.enemyData.name] = r.count;
+        foreach (ShadowEnemy se in activeShadows)
+        {
+            if (se == null || se.EnemyData == null) continue;
+            string key = se.EnemyData.name;
+            merged[key] = merged.ContainsKey(key) ? merged[key] + 1 : 1;
+        }
+
+        ShadowArmySaveData data = new ShadowArmySaveData();
+        foreach (var kvp in merged)
+        {
+            data.reserveShadowNames.Add(kvp.Key);
+            data.reserveShadowCounts.Add(kvp.Value);
         }
         return data;
+    }
+
+    public void ResetToDefaults()
+    {
+        for (int i = activeShadows.Count - 1; i >= 0; i--)
+            if (activeShadows[i] != null) Destroy(activeShadows[i].gameObject);
+        activeShadows.Clear();
+        reserveShadows.Clear();
+        OnArmyChanged?.Invoke();
     }
 
     public void LoadArmy(ShadowArmySaveData data)
