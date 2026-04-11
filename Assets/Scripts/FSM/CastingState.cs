@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Locks the player in a brief cast animation.
+// The actual projectile is spawned by an animation event calling PlayerStats.CastManaBlast(),
+// so this state just waits for castDuration then returns to the previous state.
 public class CastingState : State
 {
     float timePassed;

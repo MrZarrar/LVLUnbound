@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// Crouching state - shrinks the CharacterController collider and slows movement.
+// Prevents standing if a ceiling is detected above via raycast.
 public class CrouchingState : State
 {
     float playerSpeed;
@@ -24,6 +26,7 @@ public class CrouchingState : State
     {
         base.Enter();
         isExitingToHeal = false;
+        character.ResetCast();
         character.animator.SetBool("isCrouching", true);
         gravityVelocity.y = 0;
         playerSpeed = character.crouchSpeed;
@@ -44,6 +47,7 @@ public class CrouchingState : State
     {
         base.Exit();
 
+        character.ResetCast();
 
         if (!isExitingToHeal)
         {
@@ -111,7 +115,7 @@ public class CrouchingState : State
             gravityVelocity.y = 0f;
 
         currentVelocity = Vector3.Lerp(currentVelocity, velocity, character.velocityDampTime);
-        character.controller.Move(currentVelocity * Time.deltaTime * speedModifier + gravityVelocity * Time.deltaTime);
+        character.MoveController(currentVelocity * Time.deltaTime * speedModifier + gravityVelocity * Time.deltaTime);
 
         if (velocity.magnitude > 0)
             character.transform.rotation = Quaternion.Slerp(character.transform.rotation, Quaternion.LookRotation(velocity), character.rotationDampTime);

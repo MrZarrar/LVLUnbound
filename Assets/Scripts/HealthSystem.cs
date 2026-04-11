@@ -5,6 +5,9 @@ using UnityEngine.UI;
 using TMPro;
 using System;
 
+// Manages health, mana, and stamina for the player.
+// Vitals are sized by PlayerStats and set via InitializeVitals - this class
+// does not know about stat values directly.
 public class HealthSystem : MonoBehaviour
 {
 
@@ -38,6 +41,8 @@ public class HealthSystem : MonoBehaviour
     private bool isDying = false;
 
     [Header("Stamina Recovery")]
+    // Stamina exhaustion - once depleted, the player must recover to this threshold
+    // before stamina-costing actions (sprint, jump) become available again.
     [SerializeField] private float staminaRecoveryPercent = 0.25f; // Must regen to this % of max before stamina actions re-enable
     private bool isStaminaExhausted = false;
 
@@ -118,7 +123,6 @@ public class HealthSystem : MonoBehaviour
             if (playerManaBar != null) playerManaBar.SetMana((int)currentMana);
             return true;
         }
-        Debug.Log("Not enough mana!");
         return false;
     }
 

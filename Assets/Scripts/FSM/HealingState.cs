@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Mana-to-health conversion state - entered from Crouching.
+// Drains mana at manaCostPerSecond and converts it to health at healthPerSecond.
+// Exits automatically if mana runs out or health is full.
 public class HealingState : State
 {
     private GameObject activeVFX;

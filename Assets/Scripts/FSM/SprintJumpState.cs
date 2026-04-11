@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Sprint jump - launches with horizontal momentum from the sprint and an upward velocity
+// computed from jumpHeight. Unlike JumpingState, root motion is disabled to avoid
+// the character controller fighting the animator during the initial burst.
 public class SprintJumpState : State
 {
     float gravityValue;
@@ -76,6 +79,6 @@ public class SprintJumpState : State
         
 
         
-        character.controller.Move(combinedVelocity * Time.deltaTime);
+        character.MoveController(combinedVelocity * Time.deltaTime);
     }
 }

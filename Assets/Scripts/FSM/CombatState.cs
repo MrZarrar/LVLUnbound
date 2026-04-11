@@ -96,7 +96,7 @@ public class CombatState : State
         }
 
         currentVelocity = Vector3.SmoothDamp(currentVelocity, velocity, ref cVelocity, character.velocityDampTime);
-        character.controller.Move(currentVelocity * Time.deltaTime * playerSpeed * speedModifier + gravityVelocity * Time.deltaTime);
+        character.MoveController(currentVelocity * Time.deltaTime * playerSpeed * speedModifier + gravityVelocity * Time.deltaTime);
 
         Vector3 camForward = character.cameraTransform.forward;
         camForward.y = 0f;

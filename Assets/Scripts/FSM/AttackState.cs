@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Plays a single attack animation and tracks its real duration via animator clip info.
+// The player can chain into the next attack after ComboEarlyExitFraction of the clip
+// has played, giving a snappy combo feel without cutting animations too short.
 public class AttackState : State
 {
     float timePassed;
@@ -105,7 +108,7 @@ public class AttackState : State
 
         currentVelocity = Vector3.SmoothDamp(currentVelocity, velocity, ref cVelocity, character.velocityDampTime);
         
-        character.controller.Move(currentVelocity * Time.deltaTime * playerSpeed * speedModifier + gravityVelocity * Time.deltaTime);
+        character.MoveController(currentVelocity * Time.deltaTime * playerSpeed * speedModifier + gravityVelocity * Time.deltaTime);
 
         Vector3 camForward = character.cameraTransform.forward;
         camForward.y = 0f;

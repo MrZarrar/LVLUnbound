@@ -59,11 +59,11 @@ public class ChargingState : State
     {
         base.LogicUpdate();
 
-    
         int intelligenceValue = character.playerStats.intelligence.GetValue();
 
-        //10 INT -> 5 + (10 * 0.5) = 10 Mana per second
-        float regenAmount = baseManaRegen + (intelligenceValue * bonusManaPerInt); 
+        // Mana regen scales with INT: base 3/s + 0.5/s per INT point.
+        // e.g. 10 INT = 8/s, 20 INT = 13/s.
+        float regenAmount = baseManaRegen + (intelligenceValue * bonusManaPerInt);
         
         character.healthSystem.RegenerateMana(regenAmount * Time.deltaTime);
 

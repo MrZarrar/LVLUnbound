@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
  
+// Base class for all player movement states.
+// Every state gets references to all input actions so subclasses don't have to repeat lookups.
 public class State
 {
     public Character character;
@@ -42,7 +44,6 @@ public class State
  
     public virtual void Enter()
     {
-        Debug.Log("Enter State: "+this.ToString());
     }
  
     public virtual void HandleInput()

@@ -96,7 +96,7 @@ public class SprintState : State
         velocity *= character.sprintSpeed;
 
         currentVelocity = Vector3.SmoothDamp(currentVelocity, velocity, ref cVelocity, character.velocityDampTime);
-        character.controller.Move(currentVelocity * speedModifier * Time.deltaTime + gravityVelocity * Time.deltaTime);
+        character.MoveController(currentVelocity * speedModifier * Time.deltaTime + gravityVelocity * Time.deltaTime);
 
 
         if (velocity.sqrMagnitude > 0)

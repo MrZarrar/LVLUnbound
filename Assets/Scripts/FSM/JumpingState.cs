@@ -19,7 +19,8 @@ public class JumpingState:State
     public override void Enter()
     {
         base.Enter();
- 
+
+        character.ResetCast();
         grounded = false;
         gravityValue = character.gravityValue;
         jumpHeight = character.jumpHeight;
@@ -61,7 +62,7 @@ public class JumpingState:State
             velocity.y = 0f;
             airVelocity = airVelocity.x * character.cameraTransform.right.normalized + airVelocity.z * character.cameraTransform.forward.normalized;
             airVelocity.y = 0f;
-            character.controller.Move(gravityVelocity * Time.deltaTime+ (airVelocity*character.airControl+velocity*(1- character.airControl))*speedModifier*Time.deltaTime);
+            character.MoveController(gravityVelocity * Time.deltaTime+ (airVelocity*character.airControl+velocity*(1- character.airControl))*speedModifier*Time.deltaTime);
         }
  
         gravityVelocity.y += gravityValue * Time.deltaTime;

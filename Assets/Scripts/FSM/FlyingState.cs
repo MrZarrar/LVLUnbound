@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Full 3D flight state - camera-relative horizontal movement with E/Q for vertical.
+// Supports boost (Shift), body tilt/roll based on velocity, and a barrel roll
+// triggered by double-tapping A or D during boost.
 public class FlyingState : State
 {
     // Configurable from FlyAbilityData via Character.SetFlightConfig()
