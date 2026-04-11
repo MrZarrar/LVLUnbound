@@ -54,6 +54,56 @@ public class PlayerStatsTests
         Object.Destroy(player);
     }
 
+    [UnityTest]
+    public IEnumerator IncreaseAgility_SpendsPointAndIncreasesStat()
+    {
+        PlayerStats stats = CreatePlayerStats(out GameObject player);
+        stats.unspentPoints = 1;
+        int startingAgility = stats.agility.baseValue;
+
+        stats.IncreaseAgility();
+
+        yield return null;
+
+        Assert.AreEqual(0, stats.unspentPoints);
+        Assert.AreEqual(startingAgility + 1, stats.agility.baseValue);
+
+        Object.Destroy(player);
+    }
+
+    [UnityTest]
+    public IEnumerator IncreaseStat_DoesNothing_WhenNoPointsAvailable()
+    {
+        PlayerStats stats = CreatePlayerStats(out GameObject player);
+        stats.unspentPoints = 0;
+        int startingStrength = stats.strength.baseValue;
+
+        stats.IncreaseStrength();
+
+        yield return null;
+
+        Assert.AreEqual(0, stats.unspentPoints);
+        Assert.AreEqual(startingStrength, stats.strength.baseValue);
+
+        Object.Destroy(player);
+    }
+
+    [UnityTest]
+    public IEnumerator LevelUp_ScalesXPThreshold()
+    {
+        PlayerStats stats = CreatePlayerStats(out GameObject player);
+        stats.xpToNextLevel = 100;
+        int expectedNextThreshold = (int)(100 * 1.2f);
+
+        stats.AddXP(100);
+
+        yield return null;
+
+        Assert.AreEqual(expectedNextThreshold, stats.xpToNextLevel);
+
+        Object.Destroy(player);
+    }
+
     private PlayerStats CreatePlayerStats(out GameObject player)
     {
         player = new GameObject("TestPlayerStats");
