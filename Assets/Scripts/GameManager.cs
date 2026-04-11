@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine.InputSystem;
 
+// Singleton that persists across scenes and coordinates high-level game flow:
+// scene loading, menu toggling, dialogue, game-over, and player save/restore.
 public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
@@ -54,7 +56,9 @@ public class GameManager : MonoBehaviour
     private string targetPortalID;
     private string targetSpawnPointID;
 
-    private PlayerStatData savedStats;
+    private MasterSaveData savedDungeonEntry;
+    public bool pendingNewGame;
+    private bool isRestartingDungeon;
 
     public MasterSaveData pendingSaveLoad;
 
@@ -77,7 +81,18 @@ public class GameManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
+            return;
         }
+
+        Application.targetFrameRate = 60;
+        QualitySettings.vSyncCount = 1;
+
+#if UNITY_WEBGL || UNITY_EDITOR || UNITY_STANDALONE_OSX
+        QualitySettings.SetQualityLevel(0, true); // Mobile tier
+#endif
+
+        QualitySettings.shadowDistance = 25f;
+        QualitySettings.shadowCascades = 2;
     }
 
     void Start()
@@ -323,8 +338,6 @@ public class GameManager : MonoBehaviour
         Camera overviewCamera = GameObject.FindWithTag("OverviewCamera")?.GetComponent<Camera>();
         if (overviewCamera != null)
             overviewCamera.enabled = true;
-        else
-            Debug.LogWarning("GameManager: No 'OverviewCamera' found.");
 
         AudioManager.Instance?.PlayGameOverStinger();
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
@@ -334,15 +347,10 @@ public class GameManager : MonoBehaviour
         Cursor.visible   = true;
     }
 
-    public void StoreSavedStats(PlayerStatData data)
-    {
-        savedStats = data;
-    }
-
-    private void TrySaveGame(GameObject player)
+    private MasterSaveData BuildSnapshot(GameObject player)
     {
         MasterSaveData data = new MasterSaveData();
-        data.lastScene = "Village";
+        data.lastScene = SceneManager.GetActiveScene().name;
 
         PlayerStats stats = player.GetComponent<PlayerStats>();
         if (stats != null) data.statData = stats.GetStatData();
@@ -359,7 +367,32 @@ public class GameManager : MonoBehaviour
         ShadowArmy shadows = player.GetComponent<ShadowArmy>();
         if (shadows != null) data.shadowData = shadows.SaveArmy();
 
+        return data;
+    }
+
+    private void TrySaveGame(GameObject player)
+    {
+        MasterSaveData data = BuildSnapshot(player);
+        data.lastScene = "Village";
         SaveManager.Save(data);
+    }
+
+    private void ResetPlayerToDefaults(GameObject player)
+    {
+        PlayerStats stats = player.GetComponent<PlayerStats>();
+        if (stats != null)
+        {
+            PlayerStatData defaults = new PlayerStatData
+            {
+                level = 1, currentXP = 0, xpToNextLevel = 100,
+                strength = 10, agility = 10, intelligence = 10, vitality = 10,
+                unspentPoints = 0
+            };
+            stats.LoadStats(defaults);
+        }
+        player.GetComponent<PlayerWeaponInventory>()?.ResetToDefaults();
+        player.GetComponent<PlayerAbilityInventory>()?.ResetToDefaults();
+        player.GetComponent<ShadowArmy>()?.ResetToDefaults();
     }
 
     private void ApplySaveData(MasterSaveData data, GameObject player)
@@ -368,7 +401,6 @@ public class GameManager : MonoBehaviour
         if (stats != null && data.statData != null)
         {
             stats.LoadStats(data.statData);
-            savedStats = data.statData; // keep in-memory copy for dungeon loads
         }
 
         HealthSystem health = player.GetComponent<HealthSystem>();
@@ -388,6 +420,7 @@ public class GameManager : MonoBehaviour
     {
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         if (pausePanel    != null) pausePanel.SetActive(false);
+        isRestartingDungeon = true;
         StartCoroutine(LoadSceneRoutine(SceneManager.GetActiveScene().name));
     }
 
@@ -404,6 +437,13 @@ public class GameManager : MonoBehaviour
         spawnType          = type;
         targetPortalID     = portalID;
         targetSpawnPointID = spawnID;
+        // Snapshot FULL player state before entering dungeon; also write to disk to preserve
+        // pre-dungeon progress across browser sessions (itch.io / WebGL).
+        if (PlayerPersistence.instance != null)
+        {
+            savedDungeonEntry = BuildSnapshot(PlayerPersistence.instance.gameObject);
+            SaveManager.Save(savedDungeonEntry);
+        }
         StartCoroutine(LoadSceneRoutine(sceneName));
     }
 
@@ -416,6 +456,8 @@ public class GameManager : MonoBehaviour
         float startTime = Time.time;
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
 
+        // Unity holds async loads at 0.9 progress until allowSceneActivation is set.
+        // We enforce a minimum 3-second loading screen so it does not flash by.
         while (!asyncLoad.isDone)
         {
             if (asyncLoad.progress >= 0.9f && Time.time - startTime >= 3.0f)
@@ -459,8 +501,6 @@ public class GameManager : MonoBehaviour
                 if (controller != null) controller.enabled = true;
             }
 
-            PlayerStats playerStats = player.GetComponent<PlayerStats>();
-
             if (scene.name == "Village")
             {
                 if (pendingSaveLoad != null)
@@ -474,16 +514,24 @@ public class GameManager : MonoBehaviour
                     if (saved != null) ApplySaveData(saved, player);
                     SaveManager.PendingLoad = false;
                 }
+                else if (pendingNewGame)
+                {
+                    pendingNewGame = false;
+                    ResetPlayerToDefaults(player);
+                    TrySaveGame(player);
+                }
                 else
                 {
-                    playerStats.SaveStats(this);
                     TrySaveGame(player);
                 }
             }
-            else if (savedStats != null)
+            else if (savedDungeonEntry != null)
             {
-                playerStats.LoadStats(savedStats);
-                if (health != null) health.FullHeal();
+                if (isRestartingDungeon)
+                    ApplySaveData(savedDungeonEntry, player);  // reset everything to pre-dungeon state
+                else
+                    health?.FullHeal();  // fresh dungeon entry: weapons/abilities already correct in memory
+                isRestartingDungeon = false;
             }
         }
 
@@ -564,7 +612,6 @@ public class GameManager : MonoBehaviour
                 if (portal.portalID == targetPortalID)
                     return portal.transform;
             }
-            Debug.LogWarning("Portal target '" + targetPortalID + "' not found!");
         }
         else if (spawnType == Portal.SpawnTargetType.SpawnPointID && !string.IsNullOrEmpty(targetSpawnPointID))
         {
@@ -574,7 +621,6 @@ public class GameManager : MonoBehaviour
                 if (spawn.spawnPointID == targetSpawnPointID)
                     return spawn.transform;
             }
-            Debug.LogWarning("SpawnPoint target '" + targetSpawnPointID + "' not found!");
         }
 
         SpawnPoint fallback = FindAnyObjectByType<SpawnPoint>();
