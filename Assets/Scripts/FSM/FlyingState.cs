@@ -45,6 +45,15 @@ public class FlyingState : State
 
     public void CancelFlight()
     {
+        // Already descending (via ability cancel or quick-land) — re-enable flight on a second press
+        if (cancelledFlight || quickLand)
+        {
+            cancelledFlight = false;
+            quickLand = false;
+            verticalVelocity = 0f;
+            return;
+        }
+
         if (grounded && currentVelocity.y <= 0f)
         {
             stateMachine.ChangeState(character.flyLanding);
@@ -219,7 +228,7 @@ public class FlyingState : State
         currentVelocity = Vector3.SmoothDamp(currentVelocity, velocity, ref cVelocity, character.velocityDampTime);
 
         Vector3 move = currentVelocity * speedModifier * Time.deltaTime;
-        character.controller.Move(move);
+        character.MoveController(move);
 
         Vector3 horizontalVel = new Vector3(currentVelocity.x, 0f, currentVelocity.z);
         if (horizontalVel.sqrMagnitude > 0.01f)

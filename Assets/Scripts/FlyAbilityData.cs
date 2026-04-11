@@ -48,6 +48,15 @@ public class FlyAbilityData : AbilityData
             return;
         }
 
+        // If entering flight from combat, sheath the weapon first so the
+        // animator combat layer is clean when standing is restored after landing
+        if (character.movementSM.currentState == character.combatting)
+        {
+            character.animator.SetTrigger("sheathWeapon");
+            EquipmentSystem eq = caster.GetComponent<EquipmentSystem>();
+            if (eq != null) eq.SheathWeapon();
+        }
+
         // Pass config to Character for FlyingState to read
         character.SetFlightConfig(ascendSpeed, descendSpeed, launchSpeed, flightSpeed, boostSpeed, boostStaminaDrain, flightAuraVFX, flightLoopClip, sonicBoomClip, flyLandClip);
 
