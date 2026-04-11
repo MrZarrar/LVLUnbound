@@ -1,9 +1,8 @@
 using NUnit.Framework;
-using UnityEngine; 
+using UnityEngine;
 
-// You will need to copy your Stat class definition into this test file
-// or ensure this file can access the assembly where Stat.cs lives.
-
+namespace EditModeTests
+{
 public class StatTests
 {
     [Test]
@@ -47,4 +46,5 @@ public class StatTests
 
         Assert.AreEqual(-3, agilityStat.GetValue(), "Stats should be able to represent negative modifiers.");
     }
+}
 }
