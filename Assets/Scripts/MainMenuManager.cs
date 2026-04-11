@@ -44,6 +44,8 @@ public class MainMenuManager : MonoBehaviour
     public void OnNewGame()
     {
         SaveManager.DeleteSave();
+        if (GameManager.instance != null)
+            GameManager.instance.pendingNewGame = true;
         StartCoroutine(LoadSceneAsync("Village"));
     }
 

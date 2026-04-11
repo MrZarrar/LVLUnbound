@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+// Tracks owned weapons and fires events when the equipped weapon changes.
+// EquipmentSystem listens to OnWeaponEquipped to swap the physical weapon model.
 public class PlayerWeaponInventory : MonoBehaviour
 {
     [SerializeField] private WeaponData startingWeapon;
@@ -69,6 +71,18 @@ public class PlayerWeaponInventory : MonoBehaviour
             if (toEquip != null) EquipWeapon(toEquip);
         }
 
+        OnWeaponInventoryChanged?.Invoke();
+    }
+
+    public void ResetToDefaults()
+    {
+        ownedWeapons.Clear();
+        equippedWeapon = null;
+        if (startingWeapon != null)
+        {
+            AcquireWeapon(startingWeapon);
+            EquipWeapon(startingWeapon);
+        }
         OnWeaponInventoryChanged?.Invoke();
     }
 

@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Thin static wrapper around PlayerPrefs for JSON save/load.
+// Using PlayerPrefs instead of file I/O keeps the save system compatible
+// with the WebGL (itch.io) build where the filesystem is sandboxed.
 public static class SaveManager
 {
     private const string SAVE_KEY      = "LevelUnbound_Save";
@@ -12,7 +15,6 @@ public static class SaveManager
     {
         PlayerPrefs.SetString(SAVE_KEY, JsonUtility.ToJson(data));
         PlayerPrefs.Save();
-        Debug.Log("[SaveManager] Game saved.");
     }
 
     public static MasterSaveData Load()
@@ -25,7 +27,6 @@ public static class SaveManager
     {
         PlayerPrefs.DeleteKey(SAVE_KEY);
         PlayerPrefs.Save();
-        Debug.Log("[SaveManager] Save deleted.");
     }
 
     public static bool PendingLoad { get; set; }
